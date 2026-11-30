@@ -62,3 +62,13 @@ htmlcov/
 *.log
 .DS_Store
 Thumbs.db
+
+# MTG Universe lives outside this website repository.
+projects/white-commander-network/
+output/commander-network/
+output/white-commander-network/
+output/mono-commander-pilot/
+
+# Keep the condo dashboard's manual data pipeline in the repository.
+!/projects/condo-roi/scripts/
+!/projects/condo-roi/scripts/*.py

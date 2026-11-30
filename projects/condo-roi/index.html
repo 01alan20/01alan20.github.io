@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Singapore private condominium market trends, relative-value screening and investment underwriting using URA data.">
+  <meta name="description" content="Explore Singapore condo prices, rents and estimated investment costs using URA data.">
   <title>Singapore Condo Investment Lab</title>
-  <link rel="stylesheet" href="condo.app.css?v=2.0">
+  <link rel="stylesheet" href="condo.app.css?v=3.2">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to analysis</a>
@@ -18,32 +18,26 @@
   <main id="main">
     <section class="hero" aria-labelledby="page-title">
       <div class="hero-copy">
-        <p class="eyebrow">Property market intelligence · Singapore</p>
         <h1 id="page-title">Condo Investment Lab</h1>
-        <p class="lede">Follow the relationship between prices and rents, find project-size combinations with stronger historical yield, and test whether an investment still works after stamp duty, vacancy, financing and exit costs.</p>
-        <div class="hero-status" aria-live="polite">
-          <span id="statusYears">2020–2025 history</span>
-          <span id="statusProjects">Loading projects…</span>
-          <span id="statusRecent">Historical aggregate</span>
-        </div>
+        <p class="lede">Explore condo prices and rents, find projects that match your goals, and estimate what an investment could cost.</p>
+        <ul class="hero-status" aria-live="polite">
+          <li id="statusYears">2020–2025 history</li>
+          <li id="statusProjects">Loading projects…</li>
+          <li id="statusRecent">Checking data dates...</li><li id="statusSales">Sales date unavailable</li><li id="statusRentals">Rental date unavailable</li>
+        </ul>
       </div>
-      <aside class="hero-note">
-        <span class="note-index">01</span>
-        <p><strong>Gross yield is a screen, not a return.</strong> The ranking uses recorded price and rent observations. The underwriter adds buyer-specific costs and assumptions.</p>
-      </aside>
     </section>
 
     <nav class="section-nav" aria-label="Dashboard sections">
-      <button class="section-tab is-active" data-tab="market" type="button"><span>01</span> Market trends</button>
-      <button class="section-tab" data-tab="value" type="button"><span>02</span> Relative value</button>
-      <button class="section-tab" data-tab="underwriter" type="button"><span>03</span> Underwriter</button>
+      <button class="section-tab is-active" data-tab="market" type="button">Market trends</button>
+      <button class="section-tab" data-tab="value" type="button">Condo screener</button>
+      <button class="section-tab" data-tab="underwriter" type="button">Investment calculator</button>
     </nav>
 
     <section class="tab-panel is-active" data-panel="market" aria-labelledby="market-heading">
       <header class="section-heading">
         <div>
-          <p class="eyebrow">Market trends</p>
-          <h2 id="market-heading">Are rents keeping pace with prices?</h2>
+          <h2 id="market-heading">Market trends</h2>
         </div>
         <p>Filter the same project-size universe across time. Market lines are medians across available observations, not transaction-weighted indices.</p>
       </header>
@@ -66,15 +60,15 @@
       <div class="editorial-grid major-grid">
         <article class="viz-block span-8">
           <header class="viz-header">
-            <div><span class="figure-number">Figure 1</span><h3>Price and rent momentum</h3></div>
-            <p>Indexed to 100 at the first year with data in the selected universe.</p>
+            <div><h3>Price and rent trends</h3></div>
+
           </header>
           <div class="chart-legend"><span class="legend-buy">Sale price</span><span class="legend-rent">Monthly rent</span></div>
           <svg id="momentumChart" class="chart" role="img" aria-label="Indexed sale price and rent trend"></svg>
         </article>
 
         <aside class="analysis-note span-4">
-          <span class="note-index">Reading the chart</span>
+
           <h3 id="momentumVerdict">Loading trend…</h3>
           <p id="momentumNarrative">The gap between the two lines shows whether rent or purchase prices have grown faster.</p>
           <div class="mini-stat"><span>Price change</span><strong id="pricePeriodChange">—</strong></div>
@@ -83,16 +77,16 @@
 
         <article class="viz-block span-5">
           <header class="viz-header">
-            <div><span class="figure-number">Figure 2</span><h3>Gross yield through time</h3></div>
-            <p>Annual rent divided by annual purchase price.</p>
+            <div><h3>Gross yield by year</h3></div>
+
           </header>
           <svg id="yieldChart" class="chart chart-short" role="img" aria-label="Gross rental yield trend"></svg>
         </article>
 
         <article class="viz-block span-7">
           <header class="viz-header">
-            <div><span class="figure-number">Figure 3</span><h3>District momentum</h3></div>
-            <p>Price growth versus rent growth over the available period.</p>
+            <div><h3>Price and rent changes by district</h3></div>
+
           </header>
           <div class="quadrant-key"><span>Rent leading</span><span>Price leading</span><span>Both weakening</span></div>
           <svg id="districtQuadrant" class="chart chart-short" role="img" aria-label="District price growth versus rent growth"></svg>
@@ -100,7 +94,7 @@
       </div>
 
       <section class="ranked-section">
-        <div class="ranked-heading"><span class="figure-number">Signal table</span><h3>Where yields have changed most</h3></div>
+        <div class="ranked-heading"><h3>Three largest yield increases and decreases by district</h3><label class="period-select">Comparison period<select id="signalPeriod"><option value="all">All available years</option><option value="1">1 year</option><option value="3">3 years</option><option value="5">5 years</option></select></label><p id="signalDateRange" aria-live="polite"></p><p class="signal-explanation">Change in median gross yield, measured in percentage points. Bar length shows the size of the change.</p></div>
         <div id="marketSignals" class="signal-list" aria-live="polite"></div>
       </section>
     </section>
@@ -108,17 +102,16 @@
     <section class="tab-panel" data-panel="value" aria-labelledby="value-heading" hidden>
       <header class="section-heading">
         <div>
-          <p class="eyebrow">Relative value</p>
-          <h2 id="value-heading">Which project-size combinations stand out?</h2>
+          <h2 id="value-heading">Condo screener</h2>
         </div>
         <p>This is a historical yield screener, not a listings service. A project can screen well without being available for sale.</p>
       </header>
 
       <div class="screener-layout">
         <aside class="screener-controls">
-          <h3>Investment screen</h3>
+          <h3>Find a condo</h3>
           <label>Maximum purchase price
-            <div class="input-with-prefix"><span>S$</span><input id="maxPrice" type="number" min="300000" step="50000" value="2500000"></div>
+            <div class="input-with-prefix"><input id="maxPrice" type="text" inputmode="decimal" data-money min="300000" step="50000" value="2500000"></div>
           </label>
           <label>Minimum gross yield
             <div class="input-with-suffix"><input id="minYield" type="number" min="0" max="15" step="0.1" value="3.5"><span>%</span></div>
@@ -135,7 +128,7 @@
             <option value="rentGrowth">Historical rent growth</option>
           </select></label>
           <button class="primary-button" id="valueReset" type="button">Reset screen</button>
-          <p class="control-note">Default results require both a price and rent observation. Historical coverage is not transaction-count confidence until the recent URA updater is run.</p>
+          <p class="control-note">Results need both a price and rent observation. Evidence reflects the available history or recent transaction counts.</p>
         </aside>
 
         <div class="screener-results">
@@ -148,9 +141,10 @@
 
           <article class="viz-block scatter-block">
             <header class="viz-header">
-              <div><span class="figure-number">Opportunity field</span><h3>Price versus gross yield</h3></div>
-              <p>Upper-left is cheaper with higher gross yield. Circle size reflects historical coverage or recent sample depth.</p>
+              <div><h3>Price versus gross yield</h3></div>
+
             </header>
+            <div class="scatter-legend" aria-label="Chart colors"><span class="legend-above">At or above district median yield</span><span class="legend-below">Below district median yield</span><span class="legend-unknown">District median unavailable</span></div>
             <div class="canvas-wrap">
               <canvas id="valueScatter" role="img" aria-label="Purchase price versus gross rental yield scatterplot"></canvas>
               <div id="scatterTooltip" class="chart-tooltip" hidden></div>
@@ -158,7 +152,7 @@
           </article>
 
           <div class="results-header">
-            <div><span class="figure-number">Screened results</span><h3 id="resultsTitle">Ranked by gross yield</h3></div>
+            <div><h3 id="resultsTitle">Ranked by gross yield</h3></div>
             <span id="resultsCount">—</span>
           </div>
           <div class="table-wrap">
@@ -174,21 +168,19 @@
 
       <aside id="propertyDetail" class="detail-drawer" aria-live="polite">
         <button class="drawer-close" type="button" aria-label="Close property details">×</button>
-        <p class="eyebrow">Project-size profile</p>
         <h3 id="detailTitle">Select a result</h3>
-        <p id="detailMeta">Click a table row or scatter point to inspect its history.</p>
+        <p id="detailMeta">Select a table row or chart point to see its history.</p>
         <div class="detail-metrics" id="detailMetrics"></div>
         <svg id="detailChart" class="chart chart-short" role="img" aria-label="Selected property price and rent history"></svg>
         <p id="detailCaveat" class="detail-caveat"></p>
-        <button id="sendToUnderwriter" class="primary-button" type="button">Underwrite this combination</button>
+        <button id="sendToUnderwriter" class="primary-button" type="button">Estimate investment costs</button>
       </aside>
     </section>
 
     <section class="tab-panel" data-panel="underwriter" aria-labelledby="underwriter-heading" hidden>
       <header class="section-heading">
         <div>
-          <p class="eyebrow">Investment underwriter</p>
-          <h2 id="underwriter-heading">Does the property still work after costs?</h2>
+          <h2 id="underwriter-heading">Investment calculator</h2>
         </div>
         <p>Use recorded price and rent as a starting point, then overwrite every assumption. This is an indicative model, not tax, legal or financial advice.</p>
       </header>
@@ -203,7 +195,7 @@
           </div>
 
           <div class="form-section">
-            <span class="form-index">B</span><h3>Buyer and acquisition</h3>
+            <span class="form-index">B</span><h3>Buying costs</h3>
             <div class="form-grid">
               <label>Buyer profile<select id="buyerProfile">
                 <option value="0">Singapore citizen · first property</option>
@@ -214,30 +206,30 @@
                 <option value="35">Permanent resident · third+</option>
                 <option value="60">Foreigner · any residential property</option>
               </select></label>
-              <label>Purchase price (S$)<input id="uwPrice" type="number" min="100000" step="10000" value="1200000"></label>
-              <label>Monthly rent (S$)<input id="uwRent" type="number" min="500" step="50" value="4200"></label>
+              <label>Purchase price (S$)<input id="uwPrice" type="text" inputmode="decimal" data-money min="100000" step="10000" value="1200000"></label>
+              <label>Monthly rent (S$)<input id="uwRent" type="text" inputmode="decimal" data-money min="500" step="50" value="4200"></label>
               <label>Down payment<input id="downPayment" type="number" min="5" max="100" step="1" value="25"></label>
-              <label>Renovation / furnishing (S$)<input id="renovation" type="number" min="0" step="1000" value="30000"></label>
-              <label>Legal + valuation (S$)<input id="legalCosts" type="number" min="0" step="500" value="4000"></label>
+              <label>Renovation / furnishing (S$)<input id="renovation" type="text" inputmode="decimal" data-money min="0" step="1000" value="30000"></label>
+              <label>Legal + valuation (S$)<input id="legalCosts" type="text" inputmode="decimal" data-money min="0" step="500" value="4000"></label>
             </div>
           </div>
 
           <div class="form-section">
-            <span class="form-index">C</span><h3>Operations and debt</h3>
+            <span class="form-index">C</span><h3>Rental costs and loan</h3>
             <div class="form-grid">
               <label>Interest rate<input id="interestRate" type="number" min="0" max="15" step="0.1" value="3.5"></label>
               <label>Loan tenure (years)<input id="loanYears" type="number" min="1" max="35" step="1" value="25"></label>
               <label>Vacancy (months/year)<input id="vacancyMonths" type="number" min="0" max="12" step="0.25" value="1"></label>
-              <label>Maintenance (S$/month)<input id="maintenance" type="number" min="0" step="50" value="400"></label>
-              <label>Property tax (S$/year)<input id="propertyTax" type="number" min="0" step="100" value="2400"></label>
-              <label>Insurance (S$/year)<input id="insurance" type="number" min="0" step="50" value="300"></label>
+              <label>Maintenance (S$/month)<input id="maintenance" type="text" inputmode="decimal" data-money min="0" step="50" value="400"></label>
+              <label>Property tax (S$/year)<input id="propertyTax" type="text" inputmode="decimal" data-money min="0" step="100" value="2400"></label>
+              <label>Insurance (S$/year)<input id="insurance" type="text" inputmode="decimal" data-money min="0" step="50" value="300"></label>
               <label>Repairs reserve<input id="repairsPct" type="number" min="0" max="30" step="0.5" value="5"></label>
               <label>Management fee<input id="managementPct" type="number" min="0" max="30" step="0.5" value="0"></label>
             </div>
           </div>
 
           <div class="form-section">
-            <span class="form-index">D</span><h3>Exit assumptions</h3>
+            <span class="form-index">D</span><h3>When you sell</h3>
             <div class="form-grid">
               <label>Holding period (years)<input id="holdingYears" type="number" min="1" max="20" step="1" value="5"></label>
               <label>Annual price growth<input id="appreciation" type="number" min="-10" max="15" step="0.25" value="2"></label>
@@ -261,17 +253,17 @@
             <article><span>Cash-on-cash return</span><strong id="outCashOnCash">—</strong><small>After debt service</small></article>
             <article><span>Monthly mortgage</span><strong id="outMortgage">—</strong><small id="outLoanAmount">—</small></article>
             <article><span>Break-even rent</span><strong id="outBreakEvenRent">—</strong><small>To cover operations + debt</small></article>
-            <article><span>Projected IRR</span><strong id="outIrr">—</strong><small id="outHoldingLabel">Including modeled exit</small></article>
+            <article><span>Estimated annualised return (IRR)</span><strong id="outIrr">—</strong><small id="outHoldingLabel">Including modeled exit</small></article>
             <article><span>Projected net profit</span><strong id="outNetProfit">—</strong><small id="outExitValue">—</small></article>
           </div>
 
           <article class="viz-block projection-block">
-            <header class="viz-header"><div><span class="figure-number">Cash-flow path</span><h3>Annual equity cash flows</h3></div><p>Year 0 includes the initial cash investment. Final year includes modeled sale proceeds.</p></header>
+            <header class="viz-header"><div><h3>Cash in and out each year</h3></div><p>Year 0 includes the initial cash investment. Final year includes modeled sale proceeds.</p></header>
             <svg id="cashflowChart" class="chart chart-short" role="img" aria-label="Annual property investment cash flows"></svg>
           </article>
 
           <section class="cost-ledger">
-            <div class="ranked-heading"><span class="figure-number">Acquisition ledger</span><h3>What the entry price really costs</h3></div>
+            <div class="ranked-heading"><h3>Buying costs</h3></div>
             <dl>
               <div><dt>Buyer’s Stamp Duty</dt><dd id="ledgerBsd">—</dd></div>
               <div><dt>Additional Buyer’s Stamp Duty</dt><dd id="ledgerAbsd">—</dd></div>
@@ -282,7 +274,7 @@
           </section>
 
           <section class="stress-section">
-            <div class="ranked-heading"><span class="figure-number">Stress test</span><h3>How fragile is the cash flow?</h3></div>
+            <div class="ranked-heading"><h3>Cash flow scenarios</h3></div>
             <div id="stressCards" class="stress-grid"></div>
           </section>
         </div>
@@ -290,11 +282,11 @@
     </section>
 
     <section class="methodology">
-      <div><p class="eyebrow">Methodology</p><h2>Transparent enough to challenge.</h2></div>
+      <div><h2>Methodology</h2></div>
       <div class="method-columns">
         <p><strong>Trend universe.</strong> Apartments, condominiums and executive condominiums only. Annual summaries use medians across project-size observations in the source file. Without historical transaction counts, these are not transaction-weighted market indices.</p>
         <p><strong>Yield screen.</strong> Gross yield equals monthly rent × 12 ÷ purchase price. Payback is its inverse. Neither includes vacancy, tax, maintenance, financing or sale costs.</p>
-        <p><strong>Underwriter.</strong> Stamp-duty schedules are embedded as editable model logic. Investor assumptions remain the user’s responsibility. Always verify current rules and property-specific costs before acting.</p>
+        <p><strong>Investment calculator.</strong> Stamp-duty schedules are embedded as editable model logic. Investor assumptions remain the user’s responsibility. Always verify current rules and property-specific costs before acting.</p>
       </div>
     </section>
   </main>
@@ -305,6 +297,6 @@
   </footer>
 
   <script src="data/dashboard_data.js?v=2.0"></script>
-  <script src="condo.app.js?v=2.0"></script>
+  <script src="condo.app.js?v=3.2"></script>
 </body>
 </html>

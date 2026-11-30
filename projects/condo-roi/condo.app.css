@@ -359,3 +359,83 @@ footer a { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+/* Condo Investment Lab: clear data surfaces in the teal and mint palette. */
+:root {
+  --paper: #faf9f5; --paper-deep: #edf5f1; --ink: #164e4b;
+  --muted: #516966; --line: #d2e1db; --line-dark: #a7c1b8;
+  --green: #238a80; --green-soft: #dcefea; --copper: #9a641b;
+  --blue: #446f91; --red: #a44c44; --white: #fff;
+  --shadow: 0 12px 32px rgba(22,78,75,.08);
+}
+.site-header { padding-top: 18px; padding-bottom: 18px; letter-spacing: .08em; }
+.hero { min-height: 0; padding: 68px 0 52px; align-items: center; gap: 60px; }
+h1 { font-size: clamp(48px, 6vw, 84px); line-height: 1; letter-spacing: -.045em; margin-bottom: 20px; }
+.lede { font-family: var(--sans); font-size: clamp(17px, 1.5vw, 20px); color: #425d59; max-width: 760px; }
+.hero-status span { background: var(--white); border-color: var(--line); color: var(--muted); font-size: 11px; letter-spacing: 0; text-transform: none; }
+.hero-note { background: var(--green-soft); border: 0; border-radius: 12px; padding: 24px; }
+.hero-note p { margin: 0; font: 14px/1.6 var(--sans); color: var(--ink); }
+.section-nav { background: rgba(250,249,245,.97); border: 0; border-bottom: 1px solid var(--line); gap: 6px; }
+.section-tab { border: 0; border-radius: 8px 8px 0 0; text-align: center; padding: 16px 12px; }
+.section-tab.is-active { background: var(--ink); }
+.tab-panel { padding-top: 54px; }
+.section-heading h2, .methodology h2 { font-size: clamp(34px, 4vw, 56px); line-height: 1.06; }
+.filter-strip { gap: 14px; }
+label { color: #3e5b56; font-size: 12px; letter-spacing: .02em; text-transform: none; }
+select, input { border-radius: 6px; border-color: var(--line-dark); }
+button:focus-visible, a:focus-visible, tr:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #c48524; outline-offset: 3px; }
+.text-button, .primary-button { border-radius: 6px; }
+.metric-row { gap: 12px; border: 0; }
+.metric-row article, .metric-row article:not(:first-child), .metric-row.compact article { padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); }
+.metric-row span, .output-grid span, .underwriter-hero span { letter-spacing: .04em; font-size: 11px; }
+.metric-row strong { font-family: var(--sans); font-size: clamp(25px, 2.6vw, 36px); font-weight: 650; font-variant-numeric: tabular-nums; }
+.viz-block { background: var(--white); border: 1px solid var(--line); border-radius: 10px; padding: 22px; }
+.analysis-note { background: var(--ink); border-radius: 10px; }
+.screener-controls { padding: 22px; background: var(--green-soft); border: 0; border-radius: 10px; align-self: start; }
+.table-wrap { background: var(--white); border: 1px solid var(--line); border-radius: 10px; }
+th { background: #edf5f1; }
+tbody tr:hover, tbody tr:focus { background: #e5f3ed; }
+.evidence-pill { border-radius: 999px; background: var(--green-soft); border: 0; }
+.underwriter-hero { background: var(--green-soft); border: 0; border-radius: 10px; padding: 24px; margin-bottom: 14px; }
+.output-grid { gap: 10px; border: 0; }
+.output-grid article, .output-grid article:nth-child(n) { background: var(--white); padding: 16px; border: 1px solid var(--line); border-radius: 8px; }
+.output-grid strong { font-family: var(--sans); font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) {
+  .hero { padding: 42px 0 34px; gap: 24px; }
+  h1 { font-size: clamp(43px, 12vw, 62px); }
+  .section-nav { position: static; }
+  .section-tab { font-size: 11px; padding: 14px 6px; }
+  .metric-row article, .metric-row article:not(:first-child), .metric-row.compact article { padding: 14px; border: 1px solid var(--line); }
+  .viz-block { padding: 16px; }
+  .output-grid article:nth-child(n) { padding: 14px; border: 1px solid var(--line); }
+}
+
+/* Data notes and chart keys */
+.hero { grid-template-columns: 1fr; }
+.hero-status { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0; padding-left: 20px; color: var(--muted); font-size: 13px; }
+.hero-status li { padding: 0; }
+.input-with-prefix { display: block; border: 0; background: transparent; }
+.input-with-prefix input { border: 1px solid var(--line-dark); }
+.scatter-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 12px; margin: 4px 0 12px; }
+.scatter-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; background: var(--green); }
+.scatter-legend .legend-below::before { background: var(--copper); }
+.scatter-legend .legend-unknown::before { background: var(--muted); }
+.period-select { max-width: 220px; margin-top: 12px; }
+#signalDateRange { color: var(--muted); margin: 10px 0; font-size: 13px; }
+
+.signal-item ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 12px; }
+
+.signal-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; border: 0; }
+.signal-group { min-width: 0; }
+.signal-group > h4 { margin: 0; padding: 12px 0; border-bottom: 2px solid var(--line-dark); font-size: 15px; }
+.signal-group .signal-item, .signal-group .signal-item:nth-child(n) { padding: 18px 0; border-right: 0; border-bottom: 1px solid var(--line); }
+.signal-item h5 { margin: 0; font-size: 14px; }
+.signal-item header { align-items: baseline; }
+.signal-item header strong { font: 700 14px var(--sans); text-align: right; }
+.signal-bar-track { height: 10px; margin: 10px 0 6px; border-radius: 5px; background: var(--paper-deep); overflow: hidden; }
+.signal-bar { display: block; height: 100%; border-radius: inherit; }
+.signal-bar-positive { background: var(--green); }
+.signal-bar-negative { background: var(--red); }
+.signal-item p.yield-comparison { margin: 7px 0; font-size: 13px; color: var(--ink); font-weight: 600; }
+.signal-explanation { color: var(--muted); font-size: 13px; }
+@media (max-width: 720px) { .signal-list { grid-template-columns: 1fr; gap: 24px; } }

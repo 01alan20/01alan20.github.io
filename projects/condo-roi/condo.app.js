@@ -45,12 +45,15 @@
     return valid[lo] + (valid[hi] - valid[lo]) * (index - lo);
   };
   const change = (first, last) => finite(first) && finite(last) && first !== 0 ? (last / first - 1) * 100 : null;
-  const fmtMoney = (value, compact = false) => {
-    if (!finite(value)) return "—";
-    if (compact && Math.abs(value) >= 1e6) return `S$${(value / 1e6).toFixed(value >= 1e7 ? 0 : 1)}m`;
-    if (compact && Math.abs(value) >= 1e3) return `S$${(value / 1e3).toFixed(0)}k`;
-    return `S$${Math.round(value).toLocaleString("en-SG")}`;
-  };
+  const fmtMoney = value => finite(value) ? `${value < 0 ? "-" : ""}S$${Math.round(Math.abs(value)).toLocaleString("en-SG")}` : "\u2014";
+  const parseMoney = value => Number(String(value).replace(/[S$,\s]/gi, ""));
+  const moneyText = value => Number.isFinite(value) ? `S$${value.toLocaleString("en-SG", { maximumFractionDigits: 2 })}` : "";
+  function bindMoneyInputs() {
+    $$("input[data-money]").forEach(input => {
+      input.value = moneyText(parseMoney(input.value));
+      input.addEventListener("blur", () => { if (input.value.trim()) input.value = moneyText(parseMoney(input.value)); });
+    });
+  }
   const fmtPct = (value, digits = 1) => finite(value) ? `${value.toFixed(digits)}%` : "—";
   const signedPct = (value, digits = 1) => finite(value) ? `${value > 0 ? "+" : ""}${value.toFixed(digits)}%` : "—";
   const fmtYears = value => finite(value) ? `${value.toFixed(1)} yrs` : "—";
@@ -74,9 +77,19 @@
   function initialise() {
     setText("#statusYears", `${years[0]}–${years.at(-1)} history`);
     setText("#statusProjects", `${source.meta.projects.toLocaleString()} projects · ${source.meta.pairedRows.toLocaleString()} paired records`);
-    setText("#statusRecent", source.meta.recentSnapshotLoaded ? "Recent URA snapshot loaded" : `${years.at(-1)} may be partial`);
+    const formatMonth = value => {
+      if (!value) return "unavailable";
+      const [year, month] = value.split("-").map(Number);
+      return new Intl.DateTimeFormat("en-SG", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 1)));
+    };
+    const latestDate = field => records.map(r => r[field]).filter(Boolean).sort().at(-1);
+    setText("#statusRecent", source.meta.generated ? `Data built ${source.meta.generated.slice(0, 10)}` : "Build date unavailable");
+    setText("#statusSales", `Latest sale: ${formatMonth(latestDate("latestBuyDate"))}`);
+    setText("#statusRentals", `Latest rental: ${formatMonth(latestDate("latestRentDate"))}`);
+    bindMoneyInputs();
     populateControls();
     bindTabs();
+    $$(".section-tab").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.tab === state.activeTab)));
     bindMarket();
     bindValue();
     bindUnderwriter();
@@ -101,9 +114,15 @@
     }
     values.forEach(value => {
       const option = document.createElement("option");
-      option.value = value; option.textContent = value; select.appendChild(option);
+      option.value = value; option.textContent = (id === "#marketDistrict" || id === "#valueDistrict") ? districtLabel(value) : value; select.appendChild(option);
     });
     if ([...select.options].some(option => option.value === current)) select.value = current;
+  }
+
+  const districtAreas = ["", "Raffles Place, Marina", "Tanjong Pagar, Anson", "Queenstown, Tiong Bahru", "Telok Blangah, Harbourfront", "Pasir Panjang, Clementi", "High Street, Beach Road", "Middle Road, Golden Mile", "Little India", "Orchard, River Valley", "Tanglin, Holland Road", "Novena, Thomson", "Balestier, Toa Payoh", "MacPherson, Braddell", "Geylang, Eunos", "Katong, Joo Chiat", "Bedok, Upper East Coast", "Loyang, Changi", "Tampines, Pasir Ris", "Hougang, Punggol", "Bishan, Ang Mo Kio", "Upper Bukit Timah, Clementi Park", "Jurong", "Hillview, Bukit Panjang", "Lim Chu Kang, Tengah", "Kranji, Woodgrove", "Upper Thomson, Springleaf", "Yishun, Sembawang", "Seletar"];
+  function districtLabel(district) {
+    const area = districtAreas[Number(district.replace("District ", ""))];
+    return area ? `${district} - ${area}` : district;
   }
 
   function populateControls() {
@@ -132,13 +151,13 @@
 
   function activateTab(tab) {
     state.activeTab = tab;
-    $$(".section-tab").forEach(button => button.classList.toggle("is-active", button.dataset.tab === tab));
+    $$(".section-tab").forEach(button => { button.classList.toggle("is-active", button.dataset.tab === tab); button.setAttribute("aria-pressed", String(button.dataset.tab === tab)); });
     $$(".tab-panel").forEach(panel => {
       const active = panel.dataset.panel === tab;
       panel.classList.toggle("is-active", active);
       panel.hidden = !active;
     });
-    if (tab === "market") requestAnimationFrame(renderMarketCharts);
+    if (tab === "market") requestAnimationFrame(() => renderMarketCharts());
     if (tab === "value") requestAnimationFrame(drawValueScatter);
     if (tab === "underwriter") requestAnimationFrame(updateUnderwriter);
     window.scrollTo({ top: $(".section-nav").offsetTop, behavior: "smooth" });
@@ -148,6 +167,7 @@
     [["marketDistrict", "district"], ["marketType", "type"], ["marketTenure", "tenure"], ["marketArea", "area"]].forEach(([id, key]) => {
       $(`#${id}`).addEventListener("change", event => { state.market[key] = event.target.value; renderMarket(); });
     });
+    $("#signalPeriod").addEventListener("change", () => renderMarketSignals(marketRows()));
     $("#marketReset").addEventListener("click", () => {
       state.market = { district: "", type: "", tenure: "", area: "" };
       ["marketDistrict", "marketType", "marketTenure", "marketArea"].forEach(id => { $(`#${id}`).value = ""; });
@@ -314,39 +334,66 @@
     });
     const xLabel = svgEl("text", { x: width - margin.right, y: height - 2, "text-anchor": "end", class: "label-strong" }); xLabel.textContent = "Price growth →"; svg.appendChild(xLabel);
     const yLabel = svgEl("text", { x: margin.left, y: 11, class: "label-strong" }); yLabel.textContent = "Rent growth ↑"; svg.appendChild(yLabel);
-    const labelSet = points.slice().sort((a, b) => Math.abs(b.y - b.x) - Math.abs(a.y - a.x)).slice(0, 10);
+    for (let i = 0; i <= 4; i++) {
+      const value = yMin + (yMax - yMin) * i / 4;
+      const text = svgEl("text", { x: margin.left - 7, y: sy(value) + 4, "text-anchor": "end" });
+      text.textContent = `${value.toFixed(0)}%`; svg.appendChild(text);
+    }
     points.forEach(point => {
       const color = point.x < 0 && point.y < 0 ? css("--red") : point.y >= point.x ? css("--green") : css("--copper");
       const circle = svgEl("circle", { cx: sx(point.x), cy: sy(point.y), r: clamp(3 + Math.sqrt(point.n) / 3, 4, 10), fill: color, opacity: ".78", stroke: css("--paper"), "stroke-width": 2 });
       const title = svgEl("title"); title.textContent = `${point.district}: price ${signedPct(point.x)}, rent ${signedPct(point.y)}`; circle.appendChild(title); svg.appendChild(circle);
-      if (labelSet.includes(point)) {
+      {
         const text = svgEl("text", { x: sx(point.x) + 7, y: sy(point.y) - 7, class: "label-strong" }); text.textContent = point.district.replace("District ", "D"); svg.appendChild(text);
       }
     });
   }
 
   function renderMarketSignals(rows) {
+    const lastYear = years.at(-1);
+    const period = $("#signalPeriod").value;
+    const firstYear = period === "all" ? years[0] : lastYear - Number(period);
+    const firstIndex = years.indexOf(firstYear), lastIndex = years.length - 1;
+    setText("#signalDateRange", `${firstYear}-${lastYear} | annual data; ${lastYear} may be incomplete`);
+    if (firstIndex < 0) {
+      $("#marketSignals").innerHTML = '<p>Data is not available for both years in this period.</p>';
+      return;
+    }
     const groups = groupBy(rows.filter(r => r.district !== "Unknown"), r => r.district);
     const signals = [];
     groups.forEach((items, district) => {
-      const firstYield = median(items.map(r => r.yield[0])), lastYield = median(items.map(r => r.yield.at(-1)));
+      const firstYield = median(items.map(r => r.yield[firstIndex])), lastYield = median(items.map(r => r.yield[lastIndex]));
       if (!finite(firstYield) || !finite(lastYield) || items.length < 8) return;
-      const firstBuy = median(items.map(r => r.buy[0])), lastBuy = median(items.map(r => r.buy.at(-1)));
-      const firstRent = median(items.map(r => r.rent[0])), lastRent = median(items.map(r => r.rent.at(-1)));
-      signals.push({ district, delta: lastYield - firstYield, price: change(firstBuy, lastBuy), rent: change(firstRent, lastRent), latest: lastYield, n: items.length });
+      const firstBuy = median(items.map(r => r.buy[firstIndex])), lastBuy = median(items.map(r => r.buy[lastIndex]));
+      const firstRent = median(items.map(r => r.rent[firstIndex])), lastRent = median(items.map(r => r.rent[lastIndex]));
+      signals.push({ district, firstYield, delta: lastYield - firstYield, price: change(firstBuy, lastBuy), rent: change(firstRent, lastRent), latest: lastYield, n: items.length });
     });
-    const selected = [...signals].sort((a, b) => b.delta - a.delta).slice(0, 3)
-      .concat([...signals].sort((a, b) => a.delta - b.delta).slice(0, 3));
-    $("#marketSignals").innerHTML = selected.map(item => `
-      <article class="signal-item">
-        <header><h4>${escapeHtml(item.district)}</h4><strong class="${item.delta >= 0 ? "signal-positive" : "signal-negative"}">${item.delta >= 0 ? "+" : ""}${item.delta.toFixed(2)} pts</strong></header>
-        <p>Latest median yield ${fmtPct(item.latest, 2)} · price ${signedPct(item.price)} · rent ${signedPct(item.rent)} · ${item.n.toLocaleString()} records</p>
-      </article>`).join("") || '<p>No district signals under the selected filters.</p>';
+    if (!signals.length) {
+      $("#marketSignals").innerHTML = '<p>No districts have data for both years with the selected filters.</p>';
+      return;
+    }
+    // Classify using the displayed precision, so a rounded zero is not called an increase or decrease.
+    const increases = signals.filter(item => Math.round(item.delta * 100) > 0).sort((a, b) => b.delta - a.delta).slice(0, 3);
+    const decreases = signals.filter(item => Math.round(item.delta * 100) < 0).sort((a, b) => a.delta - b.delta).slice(0, 3);
+    const scale = Math.max(...increases.concat(decreases).map(item => Math.abs(item.delta)), 0.01);
+    const group = (title, items, direction) => `
+      <section class="signal-group">
+        <h4>${title}</h4>
+        ${items.length ? items.map(item => `
+          <article class="signal-item">
+            <header><h5>${escapeHtml(item.district)}</h5><strong class="signal-${direction}">${item.delta > 0 ? "+" : ""}${item.delta.toFixed(2)} percentage points</strong></header>
+            <div class="signal-bar-track" aria-hidden="true"><span class="signal-bar signal-bar-${direction}" style="width:${Math.abs(item.delta) / scale * 100}%"></span></div>
+            <p class="yield-comparison">${firstYear}: ${fmtPct(item.firstYield, 2)} &rarr; ${lastYear}: ${fmtPct(item.latest, 2)}</p>
+            <ul><li>Price ${signedPct(item.price)}</li><li>Rent ${signedPct(item.rent)}</li><li>${item.n.toLocaleString()} records</li></ul>
+          </article>`).join("") : `<p>No ${direction === "positive" ? "increases" : "decreases"} for these filters and years.</p>`}
+      </section>`;
+    $("#marketSignals").innerHTML = group("Largest increases", increases, "positive") + group("Largest decreases", decreases, "negative");
+
   }
 
   function bindValue() {
     const bindings = [
-      ["maxPrice", "maxPrice", "input", Number], ["minYield", "minYield", "input", Number],
+      ["maxPrice", "maxPrice", "input", parseMoney], ["minYield", "minYield", "input", Number],
       ["valueDistrict", "district", "change", String], ["valueType", "type", "change", String],
       ["valueTenure", "tenure", "change", String], ["valueBeds", "beds", "change", String],
       ["valueEvidence", "evidence", "change", String], ["valueSort", "sort", "change", String],
@@ -354,9 +401,12 @@
     bindings.forEach(([id, key, event, cast]) => $(`#${id}`).addEventListener(event, e => { state.value[key] = cast(e.target.value); renderValue(); }));
     $("#valueReset").addEventListener("click", () => {
       state.value = { maxPrice: 2500000, minYield: 3.5, district: "", type: "", tenure: "", beds: "", evidence: "reliable", sort: "yield" };
-      $("#maxPrice").value = state.value.maxPrice; $("#minYield").value = state.value.minYield;
+      $("#maxPrice").value = moneyText(state.value.maxPrice); $("#minYield").value = state.value.minYield;
       ["valueDistrict", "valueType", "valueTenure", "valueBeds"].forEach(id => { $(`#${id}`).value = ""; });
       $("#valueEvidence").value = "reliable"; $("#valueSort").value = "yield"; renderValue();
+    });
+    $("#resultsTable tbody").addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") { const row = event.target.closest("tr[data-id]"); if (row) { event.preventDefault(); openDetail(records[Number(row.dataset.id)]); } }
     });
     $("#resultsTable tbody").addEventListener("click", event => {
       const row = event.target.closest("tr[data-id]"); if (row) openDetail(records[Number(row.dataset.id)]);
@@ -407,7 +457,7 @@
     const tbody = $("#resultsTable tbody");
     tbody.innerHTML = rows.map(r => {
       const relative = finite(r.districtYieldPremium) ? `${r.districtYieldPremium >= 0 ? "+" : ""}${r.districtYieldPremium.toFixed(2)} pts yield vs district` : "No district benchmark";
-      return `<tr data-id="${r.id}">
+      return `<tr data-id="${r.id}" tabindex="0" aria-label="View ${escapeHtml(r.project)} ${escapeHtml(r.area)} details">
         <td><strong>${escapeHtml(r.project)}</strong><small>${escapeHtml(r.area)} sqm · ${escapeHtml(r.propertyType)}</small></td>
         <td>${escapeHtml(r.district)}<small>${escapeHtml(r.tenureGroup)}</small></td>
         <td>${fmtMoney(r.latestBuy)}</td><td>${fmtMoney(r.latestRent)}</td>
@@ -415,7 +465,7 @@
         <td class="${(r.districtYieldPremium || 0) >= 0 ? "signal-positive" : "signal-negative"}">${relative}</td>
         <td><span class="evidence-pill">${escapeHtml(r.evidenceGrade)}</span><small>${r.saleCount !== null ? `${r.saleCount} sales · ${r.rentCount || 0} rents` : `${r.pairedYears} paired years`}</small></td>
       </tr>`;
-    }).join("") || '<tr><td colspan="8">No combinations meet the current screen.</td></tr>';
+    }).join("") || '<tr><td colspan="8">No matches yet. Try a higher maximum price, a lower minimum yield, or broader filters.</td></tr>';
   }
 
   function drawValueScatter() {
@@ -434,8 +484,9 @@
     const x = value => margin.left + (clamp(value, minX, maxX) - minX) / (maxX - minX || 1) * (cssWidth - margin.left - margin.right);
     const y = value => margin.top + (maxY - clamp(value, minY, maxY)) / (maxY - minY || 1) * (cssHeight - margin.top - margin.bottom);
     ctx.strokeStyle = css("--line"); ctx.fillStyle = css("--muted"); ctx.font = "11px sans-serif"; ctx.lineWidth = 1;
-    for (let i = 0; i <= 5; i++) {
-      const xv = minX + (maxX - minX) * i / 5; const xx = x(xv);
+    const xTicks = cssWidth < 600 ? 2 : 4;
+    for (let i = 0; i <= xTicks; i++) {
+      const xv = minX + (maxX - minX) * i / xTicks; const xx = x(xv);
       ctx.beginPath(); ctx.moveTo(xx, margin.top); ctx.lineTo(xx, cssHeight - margin.bottom); ctx.stroke();
       ctx.textAlign = "center"; ctx.fillText(fmtMoney(xv, true).replace("S$", "$"), xx, cssHeight - 24);
     }
@@ -454,9 +505,9 @@
       const px = x(r.latestBuy), py = y(r.grossYield);
       const depth = r.saleCount !== null ? Math.min(20, (r.saleCount || 0) + (r.rentCount || 0)) : r.pairedYears;
       const radius = clamp(2.5 + Math.sqrt(depth || 1) * 1.2, 3.2, 10);
-      const positive = (r.districtYieldPremium || 0) >= 0;
+      const positive = finite(r.districtYieldPremium) ? r.districtYieldPremium >= 0 : null;
       ctx.globalAlpha = evidenceRank(r.evidenceGrade) >= 3 ? .64 : .35;
-      ctx.fillStyle = positive ? css("--green") : css("--copper");
+      ctx.fillStyle = positive === null ? css("--muted") : positive ? css("--green") : css("--copper");
       ctx.beginPath(); ctx.arc(px, py, radius, 0, Math.PI * 2); ctx.fill();
       state.scatterPoints.push({ x: px, y: py, radius: Math.max(radius, 7), record: r });
     });
@@ -537,13 +588,13 @@
     state.underwriterRecord = record;
     $("#uwPropertySearch").value = `${record.project} · ${record.area} sqm`;
     setText("#uwSelectedProperty", `${record.district} · ${record.tenureGroup} · ${record.evidenceGrade}`);
-    $("#uwPrice").value = Math.round(record.latestBuy || 1200000);
-    $("#uwRent").value = Math.round(record.latestRent || 4200);
+    $("#uwPrice").value = moneyText(Math.round(record.latestBuy || 1200000));
+    $("#uwRent").value = moneyText(Math.round(record.latestRent || 4200));
     updateUnderwriter();
   }
 
   function readNumber(id, fallback = 0) {
-    const value = Number($(id).value); return Number.isFinite(value) ? value : fallback;
+    const input = $(id); const value = input.hasAttribute("data-money") ? parseMoney(input.value) : Number(input.value); return Number.isFinite(value) ? value : fallback;
   }
 
   function buyerStampDuty(price) {

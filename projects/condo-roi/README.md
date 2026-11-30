@@ -5,8 +5,8 @@ A static, GitHub Pages-ready market and investment dashboard for Singapore priva
 The project has three sections:
 
 1. **Market Trends** — annual price, rent and gross-yield movement across the same filtered project-size universe.
-2. **Relative Value** — a historical yield screener at project + area-band level.
-3. **Investment Underwriter** — buyer-specific acquisition duties, operating costs, debt service, stress tests and modeled exit returns.
+2. **Condo Screener** — a historical yield screener at project + area-band level.
+3. **Investment Calculator** — buyer-specific acquisition duties, operating costs, debt service, stress tests and modeled exit returns.
 
 ## Install in the existing website
 
@@ -130,3 +130,9 @@ All assumptions are editable. The outputs are indicative and should not be treat
 ## Browser support
 
 The dashboard uses plain HTML, CSS, SVG, Canvas and JavaScript. There are no CDN dependencies, build tools or server-side requirements.
+
+## Manual refresh and publication
+
+The dashboard is a static snapshot; it does not update itself. Obtain a URA Data Service access key and set `URA_ACCESS_KEY` in a local shell, then run the updater shown above. Do not commit the key or token. The updater stops if a sales batch or rental quarter fails, so investigate API errors before publishing rather than publishing a partial refresh.
+
+After the updater and validation complete, review the generated changes and check the dashboard locally. The status strip shows the build date and latest recorded sales and rental months separately; these may differ because URA releases the datasets on different schedules. Commit the generated CSV and JavaScript files and publish them through the normal GitHub Pages process. Raw API snapshots are ignored by Git.
