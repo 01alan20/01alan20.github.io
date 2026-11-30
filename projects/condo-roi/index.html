@@ -4,57 +4,43 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore Singapore condo prices, rents and estimated investment costs using URA data.">
-  <title>Singapore Condo Investment Lab</title>
-  <link rel="stylesheet" href="condo.app.css?v=3.2">
+  <title>Singapore Real Estate Screener</title>
+  <link rel="stylesheet" href="condo.app.css?v=4.0">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to analysis</a>
 
   <header class="site-header">
-    <a class="back-link" href="../../" aria-label="Back to portfolio">← Portfolio</a>
-    <div class="site-mark">AC / DATA</div>
-  </header>
-
-  <main id="main">
-    <section class="hero" aria-labelledby="page-title">
-      <div class="hero-copy">
-        <h1 id="page-title">Condo Investment Lab</h1>
-        <p class="lede">Explore condo prices and rents, find projects that match your goals, and estimate what an investment could cost.</p>
-        <ul class="hero-status" aria-live="polite">
-          <li id="statusYears">2020–2025 history</li>
-          <li id="statusProjects">Loading projects…</li>
-          <li id="statusRecent">Checking data dates...</li><li id="statusSales">Sales date unavailable</li><li id="statusRentals">Rental date unavailable</li>
-        </ul>
-      </div>
-    </section>
-
+    <a class="brand" href="../../">Singapore Real Estate Screener</a>
     <nav class="section-nav" aria-label="Dashboard sections">
       <button class="section-tab is-active" data-tab="market" type="button">Market trends</button>
       <button class="section-tab" data-tab="value" type="button">Condo screener</button>
       <button class="section-tab" data-tab="underwriter" type="button">Investment calculator</button>
     </nav>
+  </header>
+  <main id="main">
+
 
     <section class="tab-panel is-active" data-panel="market" aria-labelledby="market-heading">
       <header class="section-heading">
         <div>
           <h2 id="market-heading">Market trends</h2>
         </div>
-        <p>Filter the same project-size universe across time. Market lines are medians across available observations, not transaction-weighted indices.</p>
       </header>
 
       <div class="filter-strip" id="marketFilters">
-        <label>District<select id="marketDistrict"><option value="">All districts</option></select></label>
-        <label>Property type<select id="marketType"><option value="">All condo types</option></select></label>
-        <label>Tenure<select id="marketTenure"><option value="">All tenure</option></select></label>
-        <label>Unit size<select id="marketArea"><option value="">All sizes</option></select></label>
+        <div class="filter-field"><span class="filter-label">District</span><select multiple id="marketDistrict" aria-label="District"><option value="">All districts</option></select></div>
+        <div class="filter-field"><span class="filter-label">Property type</span><select multiple id="marketType" aria-label="Property type"><option value="">All condo types</option></select></div>
+        <div class="filter-field"><span class="filter-label">Tenure</span><select multiple id="marketTenure" aria-label="Tenure"><option value="">All tenure</option></select></div>
+        <div class="filter-field"><span class="filter-label">Unit size</span><select multiple id="marketArea" aria-label="Unit size"><option value="">All sizes</option></select></div>
         <button class="text-button" id="marketReset" type="button">Reset filters</button>
       </div>
 
       <div class="metric-row" id="marketMetrics">
-        <article><span>Latest median buy</span><strong id="metricBuy">—</strong><small id="metricBuyDelta">—</small></article>
-        <article><span>Latest median rent</span><strong id="metricRent">—</strong><small id="metricRentDelta">—</small></article>
-        <article><span>Gross rental yield</span><strong id="metricYield">—</strong><small id="metricYieldDelta">—</small></article>
-        <article><span>Paired observations</span><strong id="metricCoverage">—</strong><small>Project × size records</small></article>
+        <article><span>Median purchase price</span><strong id="metricBuy">—</strong></article>
+        <article><span>Median monthly rent</span><strong id="metricRent">—</strong></article>
+        <article><span>Gross rental yield</span><strong id="metricYield">—</strong></article>
+        <article><span>Paired observations</span><strong id="metricCoverage">—</strong></article>
       </div>
 
       <div class="editorial-grid major-grid">
@@ -63,19 +49,13 @@
             <div><h3>Price and rent trends</h3></div>
 
           </header>
-          <div class="chart-legend"><span class="legend-buy">Sale price</span><span class="legend-rent">Monthly rent</span></div>
-          <svg id="momentumChart" class="chart" role="img" aria-label="Indexed sale price and rent trend"></svg>
+          <div class="chart-legend"><span class="legend-buy">Sale price</span><span class="legend-rent">Monthly rent</span><span>Separate price and rent scales</span></div>
+          <svg id="momentumChart" class="chart" role="img" aria-label="Median sale price and monthly rent over time, shown on separate axes"></svg>
         </article>
 
-        <aside class="analysis-note span-4">
 
-          <h3 id="momentumVerdict">Loading trend…</h3>
-          <p id="momentumNarrative">The gap between the two lines shows whether rent or purchase prices have grown faster.</p>
-          <div class="mini-stat"><span>Price change</span><strong id="pricePeriodChange">—</strong></div>
-          <div class="mini-stat"><span>Rent change</span><strong id="rentPeriodChange">—</strong></div>
-        </aside>
 
-        <article class="viz-block span-5">
+        <article class="viz-block span-4">
           <header class="viz-header">
             <div><h3>Gross yield by year</h3></div>
 
@@ -83,7 +63,15 @@
           <svg id="yieldChart" class="chart chart-short" role="img" aria-label="Gross rental yield trend"></svg>
         </article>
 
-        <article class="viz-block span-7">
+
+      </div>
+
+      <section class="ranked-section">
+        <div class="ranked-heading"><h3>Three largest yield increases and decreases by district</h3><label class="period-select">Comparison period<select id="signalPeriod"><option value="all">All available years</option><option value="1">1 year</option><option value="3">3 years</option><option value="5">5 years</option></select></label><p id="signalDateRange" aria-live="polite"></p><p class="signal-explanation">Change in median gross yield, measured in percentage points. Bar length shows the size of the change.</p></div>
+        <div id="marketSignals" class="signal-list" aria-live="polite"></div>
+      </section>
+      <div class="secondary-charts">
+        <article class="viz-block district-block">
           <header class="viz-header">
             <div><h3>Price and rent changes by district</h3></div>
 
@@ -91,12 +79,14 @@
           <div class="quadrant-key"><span>Rent leading</span><span>Price leading</span><span>Both weakening</span></div>
           <svg id="districtQuadrant" class="chart chart-short" role="img" aria-label="District price growth versus rent growth"></svg>
         </article>
-      </div>
+        <aside class="analysis-note span-4">
 
-      <section class="ranked-section">
-        <div class="ranked-heading"><h3>Three largest yield increases and decreases by district</h3><label class="period-select">Comparison period<select id="signalPeriod"><option value="all">All available years</option><option value="1">1 year</option><option value="3">3 years</option><option value="5">5 years</option></select></label><p id="signalDateRange" aria-live="polite"></p><p class="signal-explanation">Change in median gross yield, measured in percentage points. Bar length shows the size of the change.</p></div>
-        <div id="marketSignals" class="signal-list" aria-live="polite"></div>
-      </section>
+          <h3 id="momentumVerdict">Loading trend…</h3>
+          <p id="momentumNarrative">The gap between the two lines shows whether rent or purchase prices have grown faster.</p>
+          <div class="mini-stat"><span>Price change</span><strong id="pricePeriodChange">—</strong></div>
+          <div class="mini-stat"><span>Rent change</span><strong id="rentPeriodChange">—</strong></div>
+        </aside>
+      </div>
     </section>
 
     <section class="tab-panel" data-panel="value" aria-labelledby="value-heading" hidden>
@@ -116,11 +106,11 @@
           <label>Minimum gross yield
             <div class="input-with-suffix"><input id="minYield" type="number" min="0" max="15" step="0.1" value="3.5"><span>%</span></div>
           </label>
-          <label>District<select id="valueDistrict"><option value="">All districts</option></select></label>
-          <label>Property type<select id="valueType"><option value="">All condo types</option></select></label>
-          <label>Tenure<select id="valueTenure"><option value="">All tenure</option></select></label>
-          <label>Bedrooms (estimated)<select id="valueBeds"><option value="">All sizes</option></select></label>
-          <label>Evidence<select id="valueEvidence"><option value="">All coverage</option></select></label>
+          <div class="filter-field"><span class="filter-label">District</span><select multiple id="valueDistrict" aria-label="District"><option value="">All districts</option></select></div>
+          <div class="filter-field"><span class="filter-label">Property type</span><select multiple id="valueType" aria-label="Property type"><option value="">All condo types</option></select></div>
+          <div class="filter-field"><span class="filter-label">Tenure</span><select multiple id="valueTenure" aria-label="Tenure"><option value="">All tenure</option></select></div>
+          <div class="filter-field"><span class="filter-label">Bedrooms (estimated)</span><select multiple id="valueBeds" aria-label="Bedrooms (estimated)"><option value="">All sizes</option></select></div>
+          <div class="filter-field"><span class="filter-label">Evidence</span><select multiple id="valueEvidence" aria-label="Evidence"><option value="">All coverage</option></select></div>
           <label>Rank by<select id="valueSort">
             <option value="yield">Gross yield</option>
             <option value="premium">Yield premium vs district</option>
@@ -292,11 +282,15 @@
   </main>
 
   <footer>
+    <div class="data-status" aria-live="polite">
+      <span id="statusYears">History loading</span><span id="statusProjects">Loading projects...</span>
+      <span id="statusRecent">Checking data dates...</span><span id="statusSales">Sales date unavailable</span><span id="statusRentals">Rental date unavailable</span>
+    </div>
     <p>Data: <a href="https://eservice.ura.gov.sg/maps/api/" rel="noopener">URA Data Service</a>. Stamp-duty reference: <a href="https://www.iras.gov.sg/quick-links/tax-rates/stamp-duty" rel="noopener">IRAS</a>.</p>
     <p>For research and screening only. Historical transactions do not establish present availability or future return.</p>
   </footer>
 
   <script src="data/dashboard_data.js?v=2.0"></script>
-  <script src="condo.app.js?v=3.2"></script>
+  <script src="condo.app.js?v=4.0"></script>
 </body>
 </html>

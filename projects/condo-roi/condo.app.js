@@ -20,8 +20,8 @@
 
   const state = {
     activeTab: "market",
-    market: { district: "", type: "", tenure: "", area: "" },
-    value: { maxPrice: 2500000, minYield: 3.5, district: "", type: "", tenure: "", beds: "", evidence: "reliable", sort: "yield" },
+    market: { district: [], type: [], tenure: [], area: [] },
+    value: { maxPrice: 2500000, minYield: 3.5, district: [], type: [], tenure: [], beds: [], evidence: ["reliable"], sort: "yield" },
     valueRows: [],
     selected: null,
     scatterPoints: [],
@@ -88,6 +88,7 @@
     setText("#statusRentals", `Latest rental: ${formatMonth(latestDate("latestRentDate"))}`);
     bindMoneyInputs();
     populateControls();
+    setupMultiFilters();
     bindTabs();
     $$(".section-tab").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.tab === state.activeTab)));
     bindMarket();
@@ -142,7 +143,54 @@
     fillSelect("#valueBeds", beds, "All sizes");
     const evidenceSelect = $("#valueEvidence");
     evidenceSelect.innerHTML = '<option value="">All coverage</option><option value="reliable">Moderate or stronger</option>' + evidence.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("");
-    evidenceSelect.value = state.value.evidence;
+    [...evidenceSelect.options].forEach(option => { option.selected = state.value.evidence.includes(option.value); });
+  }
+
+  const multiIds = ["marketDistrict", "marketType", "marketTenure", "marketArea", "valueDistrict", "valueType", "valueTenure", "valueBeds", "valueEvidence"];
+  const selectedValues = select => [...select.selectedOptions].map(option => option.value).filter(Boolean);
+  function syncMultiFilter(select) {
+    const details = select.nextElementSibling;
+    const selected = selectedValues(select);
+    const summary = details.querySelector("summary");
+    const first = [...select.options].find(option => option.value === selected[0]);
+    summary.textContent = selected.length === 0 ? select.options[0].textContent : selected.length === 1 ? first.textContent : `${selected.length} selected`;
+    details.querySelectorAll('input[type="checkbox"]').forEach(input => { input.checked = selected.includes(input.value); });
+  }
+  function setupMultiFilters() {
+    multiIds.forEach(id => {
+      const select = document.getElementById(id);
+      select.hidden = true;
+      const details = document.createElement("details");
+      details.className = "multi-filter";
+      const summary = document.createElement("summary");
+      summary.setAttribute("aria-label", select.getAttribute("aria-label"));
+      details.appendChild(summary);
+      const menu = document.createElement("div"); menu.className = "multi-menu";
+      [...select.options].filter(option => option.value).forEach(option => {
+        const label = document.createElement("label"); label.className = "multi-option";
+        const checkbox = document.createElement("input"); checkbox.type = "checkbox"; checkbox.value = option.value;
+        const text = document.createElement("span"); text.textContent = option.textContent;
+        checkbox.addEventListener("change", () => {
+          option.selected = checkbox.checked;
+          syncMultiFilter(select);
+          select.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        label.append(checkbox, text); menu.appendChild(label);
+      });
+      const clear = document.createElement("button"); clear.type = "button"; clear.className = "multi-clear"; clear.textContent = "Clear selections";
+      clear.addEventListener("click", () => { [...select.options].forEach(option => { option.selected = false; }); syncMultiFilter(select); select.dispatchEvent(new Event("change", { bubbles: true })); });
+      menu.prepend(clear); details.appendChild(menu); select.after(details); syncMultiFilter(select);
+      details.addEventListener("toggle", () => { if (details.open) $$(".multi-filter[open]").forEach(other => { if (other !== details) other.open = false; }); });
+    });
+    document.addEventListener("click", event => { if (!event.target.closest(".multi-filter")) $$(".multi-filter[open]").forEach(menu => { menu.open = false; }); });
+    document.addEventListener("keydown", event => { if (event.key === "Escape") $$(".multi-filter[open]").forEach(menu => { menu.open = false; menu.querySelector("summary").focus(); }); });
+  }
+  function resetMulti(ids, selected = {}) {
+    ids.forEach(id => {
+      const select = document.getElementById(id);
+      [...select.options].forEach(option => { option.selected = (selected[id] || []).includes(option.value); });
+      syncMultiFilter(select);
+    });
   }
 
   function bindTabs() {
@@ -160,27 +208,27 @@
     if (tab === "market") requestAnimationFrame(() => renderMarketCharts());
     if (tab === "value") requestAnimationFrame(drawValueScatter);
     if (tab === "underwriter") requestAnimationFrame(updateUnderwriter);
-    window.scrollTo({ top: $(".section-nav").offsetTop, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function bindMarket() {
     [["marketDistrict", "district"], ["marketType", "type"], ["marketTenure", "tenure"], ["marketArea", "area"]].forEach(([id, key]) => {
-      $(`#${id}`).addEventListener("change", event => { state.market[key] = event.target.value; renderMarket(); });
+      $(`#${id}`).addEventListener("change", event => { state.market[key] = selectedValues(event.target); renderMarket(); });
     });
     $("#signalPeriod").addEventListener("change", () => renderMarketSignals(marketRows()));
     $("#marketReset").addEventListener("click", () => {
-      state.market = { district: "", type: "", tenure: "", area: "" };
-      ["marketDistrict", "marketType", "marketTenure", "marketArea"].forEach(id => { $(`#${id}`).value = ""; });
+      state.market = { district: [], type: [], tenure: [], area: [] };
+      resetMulti(["marketDistrict", "marketType", "marketTenure", "marketArea"]);
       renderMarket();
     });
   }
 
   function marketRows() {
     return records.filter(r =>
-      (!state.market.district || r.district === state.market.district) &&
-      (!state.market.type || r.propertyType === state.market.type) &&
-      (!state.market.tenure || r.tenureGroup === state.market.tenure) &&
-      (!state.market.area || r.area === state.market.area)
+      (!state.market.district.length || state.market.district.includes(r.district)) &&
+      (!state.market.type.length || state.market.type.includes(r.propertyType)) &&
+      (!state.market.tenure.length || state.market.tenure.includes(r.tenureGroup)) &&
+      (!state.market.area.length || state.market.area.includes(r.area))
     );
   }
 
@@ -238,16 +286,36 @@
   }
 
   function renderMarketCharts(annual = aggregateYears(marketRows()), rows = marketRows()) {
-    const pairedIndex = annual.findIndex(item => finite(item.buy) && finite(item.rent));
-    const baseBuy = pairedIndex >= 0 ? annual[pairedIndex].buy : null;
-    const baseRent = pairedIndex >= 0 ? annual[pairedIndex].rent : null;
-    const momentumSeries = [
-      { name: "Sale price", className: "series-buy", color: css("--green"), values: annual.map(item => finite(item.buy) && baseBuy ? item.buy / baseBuy * 100 : null) },
-      { name: "Rent", className: "series-rent", color: css("--copper"), values: annual.map(item => finite(item.rent) && baseRent ? item.rent / baseRent * 100 : null) },
-    ];
-    drawLineChart("momentumChart", years, momentumSeries, { ySuffix: "", baseline: 100, yFormatter: value => value.toFixed(0) });
+    drawPriceRentChart(annual);
     drawLineChart("yieldChart", years, [{ name: "Gross yield", className: "series-yield", color: css("--blue"), values: annual.map(item => item.yield) }], { ySuffix: "%", yFormatter: value => `${value.toFixed(1)}%`, area: true });
     drawDistrictQuadrant(rows);
+  }
+
+  function drawPriceRentChart(annual) {
+    const svg = $("#momentumChart");
+    const width = Math.max(320, svg.clientWidth || 700), height = Math.max(220, svg.clientHeight || 300);
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`); svg.innerHTML = "";
+    const margin = { top: 28, right: width < 500 ? 72 : 95, bottom: 42, left: width < 500 ? 85 : 110 };
+    const buys = annual.map(row => row.buy).filter(finite), rents = annual.map(row => row.rent).filter(finite);
+    if (!buys.length || !rents.length) return drawEmptySvg(svg, width, height, "No data for the selected filters");
+    const range = values => { let min = Math.min(...values), max = Math.max(...values); const pad = Math.max((max - min) * .12, max * .02, 1); return [Math.max(0, min - pad), max + pad]; };
+    const [buyMin, buyMax] = range(buys), [rentMin, rentMax] = range(rents);
+    const x = i => margin.left + (annual.length === 1 ? .5 : i / (annual.length - 1)) * (width - margin.left - margin.right);
+    const y = (value, min, max) => margin.top + (max - value) / (max - min) * (height - margin.top - margin.bottom);
+    for (let i = 0; i <= 4; i++) {
+      const fraction = i / 4, yy = margin.top + fraction * (height - margin.top - margin.bottom);
+      svg.appendChild(svgEl("line", {x1:margin.left,x2:width-margin.right,y1:yy,y2:yy,class:"grid-line"}));
+      const left=svgEl("text",{x:margin.left-8,y:yy+4,"text-anchor":"end"}); left.textContent=fmtMoney(buyMax - fraction*(buyMax-buyMin)); svg.appendChild(left);
+      const right=svgEl("text",{x:width-margin.right+8,y:yy+4,"text-anchor":"start"}); right.textContent=fmtMoney(rentMax - fraction*(rentMax-rentMin)); svg.appendChild(right);
+    }
+    const leftLabel=svgEl("text",{x:margin.left,y:13,"text-anchor":"start",class:"label-strong"}); leftLabel.textContent="Sale price"; svg.appendChild(leftLabel);
+    const rightLabel=svgEl("text",{x:width-margin.right,y:13,"text-anchor":"end",class:"label-strong"}); rightLabel.textContent="Monthly rent"; svg.appendChild(rightLabel);
+    annual.forEach((item,i) => { const t=svgEl("text",{x:x(i),y:height-12,"text-anchor":"middle"}); t.textContent=item.year; svg.appendChild(t); });
+    [["buy",buyMin,buyMax,css("--ink")],["rent",rentMin,rentMax,css("--green")]].forEach(([field,min,max,color]) => {
+      let segment=[];
+      const flush=() => { if (!segment.length) return; const path=svgEl("path",{d:segment.map((p,i)=>`${i?"L":"M"}${p[0]},${p[1]}`).join(" "),fill:"none",stroke:color,"stroke-width":3}); svg.appendChild(path); segment=[]; };
+      annual.forEach((item,i) => { if (!finite(item[field])) { flush(); return; } const px=x(i), py=y(item[field],min,max); segment.push([px,py]); const point=svgEl("circle",{cx:px,cy:py,r:3.5,fill:color}); const title=svgEl("title"); title.textContent=`${item.year}: ${fmtMoney(item[field])}`; point.appendChild(title); svg.appendChild(point); }); flush();
+    });
   }
 
   function drawLineChart(id, labels, series, options = {}) {
@@ -398,12 +466,12 @@
       ["valueTenure", "tenure", "change", String], ["valueBeds", "beds", "change", String],
       ["valueEvidence", "evidence", "change", String], ["valueSort", "sort", "change", String],
     ];
-    bindings.forEach(([id, key, event, cast]) => $(`#${id}`).addEventListener(event, e => { state.value[key] = cast(e.target.value); renderValue(); }));
+    bindings.forEach(([id, key, event, cast]) => $(`#${id}`).addEventListener(event, e => { state.value[key] = multiIds.includes(id) ? selectedValues(e.target) : cast(e.target.value); renderValue(); }));
     $("#valueReset").addEventListener("click", () => {
-      state.value = { maxPrice: 2500000, minYield: 3.5, district: "", type: "", tenure: "", beds: "", evidence: "reliable", sort: "yield" };
+      state.value = { maxPrice: 2500000, minYield: 3.5, district: [], type: [], tenure: [], beds: [], evidence: ["reliable"], sort: "yield" };
       $("#maxPrice").value = moneyText(state.value.maxPrice); $("#minYield").value = state.value.minYield;
-      ["valueDistrict", "valueType", "valueTenure", "valueBeds"].forEach(id => { $(`#${id}`).value = ""; });
-      $("#valueEvidence").value = "reliable"; $("#valueSort").value = "yield"; renderValue();
+      resetMulti(["valueDistrict", "valueType", "valueTenure", "valueBeds", "valueEvidence"], { valueEvidence: ["reliable"] });
+       $("#valueSort").value = "yield"; renderValue();
     });
     $("#resultsTable tbody").addEventListener("keydown", event => {
       if (event.key === "Enter" || event.key === " ") { const row = event.target.closest("tr[data-id]"); if (row) { event.preventDefault(); openDetail(records[Number(row.dataset.id)]); } }
@@ -425,11 +493,11 @@
   function filteredValueRows() {
     return pairedRecords.filter(r =>
       r.latestBuy <= state.value.maxPrice && r.grossYield >= state.value.minYield &&
-      (!state.value.district || r.district === state.value.district) &&
-      (!state.value.type || r.propertyType === state.value.type) &&
-      (!state.value.tenure || r.tenureGroup === state.value.tenure) &&
-      (!state.value.beds || r.bedrooms === state.value.beds) &&
-      (!state.value.evidence || (state.value.evidence === "reliable" ? evidenceRank(r.evidenceGrade) >= 3 : r.evidenceGrade === state.value.evidence))
+      (!state.value.district.length || state.value.district.includes(r.district)) &&
+      (!state.value.type.length || state.value.type.includes(r.propertyType)) &&
+      (!state.value.tenure.length || state.value.tenure.includes(r.tenureGroup)) &&
+      (!state.value.beds.length || state.value.beds.includes(r.bedrooms)) &&
+      (!state.value.evidence.length || state.value.evidence.some(value => value === "reliable" ? evidenceRank(r.evidenceGrade) >= 3 : r.evidenceGrade === value))
     );
   }
 
