@@ -38,7 +38,9 @@
     focusNodeStyle(attrs,role){
       if(role==='selected')return {...attrs,size:attrs.size*1.18,zIndex:2000000+(attrs.zIndex||0),highlighted:true,forceLabel:true};
       if(role==='connected')return {...attrs,size:attrs.size*1.05,zIndex:1000000+(attrs.zIndex||0)};
-      return {...attrs,color:'#101318',size:attrs.size*.8,label:'',forceLabel:false,highlighted:false,zIndex:0};
+      const color=attrs.color||'#a2adb5',background=[7,10,13];
+      const muted='#'+background.map((v,i)=>Math.round(v+(parseInt(color.slice(1+i*2,3+i*2),16)-v)*.38).toString(16).padStart(2,'0')).join('');
+      return {...attrs,color:muted,size:attrs.size,label:'',forceLabel:false,highlighted:false,zIndex:0};
     },
     separateFocusNodes(points,pinned){
       const result=points.map(p=>({...p}));

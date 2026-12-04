@@ -54,7 +54,7 @@
   }
   let selectedConnections=null,connectionsLoading=false,connectionMessage='',selectionRequest=0;
   const connectionCache=new Map(),scopeConnectionCache=new Map();
-  let focusLabels=new Set();
+  let focusLabels=new Set(),focusRanks=new Map();
   const deckSelectedIds=new Set(),draftQuantities=new Map(),draftMissing=new Map();
   let draftCommanderId=null,draftMissingCommander="",inspirationMode="similar",deckSimilarity=new Map(),draftUndo=null;
   const DRAFT_KEY="mtg-universe-deck-v1",LIBRARY_KEY="mtg-universe-library-v2";
@@ -236,9 +236,10 @@
 
   function setNeighbors() {
     neighbors = new Set();
-    focusLabels=new Set();
+    focusLabels=new Set();focusRanks=new Map();
     if(selected!==null){
       const ranked=rankedSelectionConnections();
+      ranked.slice(0,20).forEach((r,i)=>focusRanks.set(String(r.id),i+1));
       for(const r of ranked.slice(0,10))focusLabels.add(String(r.id));
       if(selectionFocused)for(const [id] of ranked.slice(0,20).map(r=>[r.id,r.count]))if(graph.hasNode(String(id)))neighbors.add(String(id));
     }
@@ -308,7 +309,7 @@
       const pt = renderer.graphToViewport(graph.getNodeAttributes(String(id))), size = renderer.scaleSize(display.size);
       if (pt.x < -size || pt.y < -size || pt.x > w + size || pt.y > h + size || size < 2.5) continue;
       const dimmed=currentView==='decks'?deckFocusActive()&&!deckSelectedIds.has(id)&&!deckNeighborhoodIds.has(id):selectionFocused&&selected!==null&&id!==selected&&!neighbors.has(String(id));
-      ctx.globalAlpha=dimmed?.08:1;
+      ctx.globalAlpha=dimmed?.42:1;
       ctx.fillStyle = '#161b20'; ctx.font = `${size * 1.1}px Mana`;
       ctx.beginPath();ctx.arc(pt.x,pt.y,size+.15,0,Math.PI*2);ctx.strokeStyle='#050505';ctx.lineWidth=.65;ctx.stroke();
       if(size>=4.5)ctx.fillText(GLYPHS[data.nodes[id].type] || GLYPHS.Other, pt.x, pt.y + 1);
@@ -378,7 +379,7 @@
           
           if(currentView==='decks'&&deckFocusActive()){
             const [a,b]=graph.extremities(id),first=Number(a),second=Number(b),incident=deckSelectedIds.has(first)||deckSelectedIds.has(second);
-            if(!incident||!(deckNeighborhoodIds.has(first)||deckSelectedIds.has(first))||!(deckNeighborhoodIds.has(second)||deckSelectedIds.has(second)))return {...attrs,hidden:true};
+            if(!incident||!(deckNeighborhoodIds.has(first)||deckSelectedIds.has(first))||!(deckNeighborhoodIds.has(second)||deckSelectedIds.has(second)))return attrs.road?{...attrs,color:'#19262e',size:.14,zIndex:-1}:{...attrs,hidden:true};
             const other=deckSelectedIds.has(first)?second:first,strong=deckSelectedIds.has(other)||deckLabelIds.has(other);
             return {...attrs,color:strong?'#c1d6e5':'#26333d',size:strong?1.1:.25};
           }
@@ -389,9 +390,12 @@
           }
           const [a, b] = graph.extremities(id);
           const incident=a===String(selected)||b===String(selected),other=a===String(selected)?b:a;
-          const strong=focusLabels.has(other);
-          const support=attrs.count/Math.max(stats.counts.get(selected)||1,1);
-          return graphStyle.edgeVisible(attrs.tier,1,{incident,partner:neighbors.has(other)})?{...attrs,curvature:strong?Math.sign(attrs.curvature||1)*.11:attrs.curvature,color:strong?'#c1d6e5':publicEdition?'#101c24':support>=.05?'#485967':'#26333d',size:strong?1.2:publicEdition?.12:support>=.05?.55:.3}:{...attrs,hidden:true};
+          if(incident&&neighbors.has(other)){
+            const rank=focusRanks.get(other)||20;
+            const style=rank<=5?{color:'#c1d6e5',size:1.3,zIndex:30}:rank<=15?{color:'#7895a6',size:.8,zIndex:20}:{color:'#485f6e',size:.45,zIndex:10};
+            return {...attrs,...style,curvature:Math.sign(attrs.curvature||1)*.11};
+          }
+          return attrs.road?{...attrs,color:'#19262e',size:.14,zIndex:-1}:{...attrs,hidden:true};
         }
       });
       renderer.on('afterRender', drawGlyphs);
