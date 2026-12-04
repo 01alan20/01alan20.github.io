@@ -20,3 +20,7 @@ The publisher validates a conservative Free database budget before import. The r
 ## Browser saves
 
 Decks use the `mtg-universe-library-v2` localStorage key. Draft names and card selections never enter the read-only API. Reloading preserves saves; clearing site storage removes them. Export/import moves decks between browsers or from the localhost preview. See `privacy.html` for the user-facing explanation.
+
+## Loading and interaction
+
+Startup preloads all shared map data, exact top-20 rankings for every card and role, and the deck-search index with visible progress. Immutable compressed release assets are cached using Cache Storage, independently of localStorage drafts. Selection uses the preloaded rankings and never waits for deck-search downloads. Individual artwork, source-deck pages and commander autofill quantities load as needed. The original complete connection files remain available as a fallback.

@@ -34,7 +34,8 @@
     const usageDetail=publicEdition&&mapLayoutMode==='usage'&&currentView==='network'?.72:1;
     renderer.getCamera().setState({x:(xs[lo]+xs[hi])/2,y:(ys[lo]+ys[hi])/2,ratio:ratio*usageDetail});scheduleDetail();
   }
-  let publicRegularConnections=null,publicCommanderContext=null,publicCommanderMode=true;
+  let publicRegularConnections=null,publicCommanderContext=null,publicCommanderMode=true,interactionIndex=null;
+  const selectionEdges=new Set(),selectionEdgeCounts=new Map();
   const publicCommanderCache=new Map();
   async function loadPublicCommanderContext(id){
     if(!data.autoFillIndex)return null;
@@ -44,6 +45,8 @@
   function publicPairRows(){return publicCommanderMode&&publicCommanderContext?publicCommanderContext.rows:selectedConnections||[];}
   function publicDistinctive(){const counts=new Map(stats.counts);if(publicCommanderMode&&publicCommanderContext)counts.set(selected,publicCommanderContext.total);return AtlasPairings.distinctive(publicPairRows(),counts,selected,scopeTotal);}
   function rankedSelectionConnections(){
+    const cached=AtlasInteractions.rank(interactionIndex,selected,publicCommanderMode&&publicCommanderContext?'commander':'card',pairingMode,stats.counts,scopeTotal);
+    if(cached!==null)return cached;
     if(pairingMode==='distinctive')return publicDistinctive();
     if(pairingMode==='count')return publicPairRows().map(([id,count])=>({id,count}));
     const own=publicCommanderMode&&publicCommanderContext?publicCommanderContext.total:stats.counts.get(selected);
@@ -150,6 +153,7 @@
   }
 
   function makeGraph() {
+    selectionEdges.clear();selectionEdgeCounts.clear();
     activeNodes = stats.eligible.filter(id => {
       const c = data.nodes[id];
       return graphStyle.cardMatchesFilters(c,state.types,state.manas);
@@ -410,15 +414,35 @@
     }
   }
 
+  function refreshSelectionGraph(){
+    if(!graphAvailable||!renderer||!graph.hasNode(String(selected))){makeGraph();return;}
+    for(const edge of selectionEdges)if(graph.hasEdge(edge))graph.dropEdge(edge);
+    for(const [edge,count] of selectionEdgeCounts)if(graph.hasEdge(edge))graph.setEdgeAttribute(edge,'count',count);
+    selectionEdges.clear();selectionEdgeCounts.clear();
+    for(const [other,count] of selectedConnections||[]){
+      const from=String(selected),to=String(other);if(from===to||!graph.hasNode(to))continue;
+      if(graph.hasEdge(from,to)){const edge=graph.edge(from,to);selectionEdgeCounts.set(edge,graph.getEdgeAttribute(edge,'count'));graph.setEdgeAttribute(edge,'count',count);}
+      else selectionEdges.add(graph.addEdge(from,to,{type:'curve',curvature:.11,color:'#121b22',size:.1,count,tier:3,road:false}));
+    }
+    setNeighbors();renderer.refresh();scheduleDetail();renderPanel();
+    $('#graph-summary').textContent=data.nodes[selected].name;$('#graph-summary').parentElement.hidden=true;
+  }
   async function selectCard(id, focus = false) {
     const request=++selectionRequest,scope=state.commander,version=dataBase;
     selectionFocused=false;selectedConnections=null;publicCommanderContext=null;publicCommanderMode=true;connectionsLoading=true;connectionMessage='';
     detailMode = 'art';
     $('#detail-panel').classList.remove('collapsed'); $('#mobile-panel-toggle').setAttribute('aria-expanded', 'true'); $('#mobile-panel-toggle').textContent = 'Hide card panel';
-    selected = id; $('#search').value = '';if(publicEdition){const url=new URL(location.href);url.searchParams.set('card',data.nodes[id].name);history.replaceState(null,'',url);} makeGraph();
+    selected = id; $('#search').value = '';if(publicEdition){const url=new URL(location.href);url.searchParams.set('card',data.nodes[id].name);history.replaceState(null,'',url);}
+    const cached=AtlasInteractions.context(interactionIndex,id,'card');
+    if(cached){
+      publicRegularConnections=cached.rows;publicCommanderContext=AtlasInteractions.context(interactionIndex,id,'commander');
+      selectedConnections=publicCommanderContext?.rows||cached.rows;selectionFocused=true;connectionsLoading=false;
+      refreshSelectionGraph();if(focus&&currentView==='network'&&renderer&&graph.hasNode(String(id)))focusNeighborhood(id);return;
+    }
+    makeGraph();
     if (innerWidth <= 760) $('#detail-panel').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
     try{
-      const [connections,commanderContext]=await Promise.all([fullConnections(id,scope),loadPublicCommanderContext(id),loadDeckMatrix().catch(error=>console.warn('Deck presence count unavailable:',error.message))]);
+      const [connections,commanderContext]=await Promise.all([fullConnections(id,scope),loadPublicCommanderContext(id)]);
       if(request!==selectionRequest||selected!==id||scope!==state.commander||version!==dataBase)return;
       publicRegularConnections=connections;publicCommanderContext=commanderContext;selectedConnections=commanderContext?commanderContext.rows:connections;selectionFocused=true;connectionsLoading=false;makeGraph();
       if(focus&&currentView==='network'&&renderer&&graph.hasNode(String(id)))focusNeighborhood(id);
@@ -543,7 +567,7 @@
       if (c.legalities?.commander) traits.append(text('span', 'Commander: ' + c.legalities.commander, 'trait'));
       content.append(traits);
       const metrics = document.createElement('div'); metrics.className = 'card-stats';
-      const presentCount=deckMatrixVersion===dataBase&&deckPostings?deckPostings.get(selected)?.length||0:(stats.counts.get(selected)||0)+(publicCommanderContext?.total||0);
+      const presentCount=interactionIndex?.cards?.[selected]?.[0]??(deckMatrixVersion===dataBase&&deckPostings?deckPostings.get(selected)?.length||0:(stats.counts.get(selected)||0)+(publicCommanderContext?.total||0));
       for (const [value, label] of [[nf.format(presentCount), 'decks'], [pct(presentCount, scopeTotal), 'inclusion'], ['#' + (stats.rank.get(selected) || '—'), 'scope usage rank'], [nf.format(c.commanderCount ?? stats.commanderUse.get(selected)?.size ?? 0), 'represented commanders']]) {
         const d = document.createElement('div'); d.append(text('strong', value), text('span', label)); metrics.append(d);
       }
@@ -570,10 +594,14 @@
     const version=dataBase,path=data.deckCardIndex;
     if(!path)throw Error('The deck explorer index is not available in this snapshot yet. Reload to get the latest dataset.');
     const promise=(async()=>{
+      let payload;
+      if(path.endsWith('.bin'))payload=await MTGUniverseData.deckIndex(version+path);
+      else{
       const response=await fetchAsset(version+path,{cache:'no-cache'});
       if(!response.ok)throw Error('Could not load the deck explorer index.');
       const bytes=new Uint8Array(await response.arrayBuffer());
-      const payload=bytes[0]===31&&bytes[1]===139?await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json():JSON.parse(new TextDecoder().decode(bytes));
+      payload=bytes[0]===31&&bytes[1]===139?await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json():JSON.parse(new TextDecoder().decode(bytes));
+      }
       if(version!==dataBase)return;
       if(payload.deckCount!==data.coverage.collectedDecks||payload.decks.length!==payload.deckCount)throw Error('The deck index does not match this dataset version.');
       deckMatrix=payload.decks;deckPostings=AtlasDeckAnalysis.buildPostings(deckMatrix);deckMatrixVersion=version;
@@ -932,7 +960,16 @@
     const slug = new URLSearchParams(location.search).get('group') || (catalog.find(g=>g.key==='HOST100'&&g.available)?.slug || catalog.find(g=>g.cohort&&g.available)?.slug || 'mono-white');
     const group = catalog.find(g => g.slug === slug) || catalog.find(g => g.key === 'W');
     snapshotAvailable = group.available; dataBase = group.path;
-    if (snapshotAvailable) data = await readJSON('data/network.json');
+    if (snapshotAvailable) {
+      AtlasStartup.update(3,'Loading atlas data…');
+      const assets=(group.startupAssets||[]).map(a=>({...a,path:dataBase+a.path}));
+      if(assets.length)await MTGUniverseData.preload(assets,AtlasStartup.download);
+      AtlasStartup.update(90,'Preparing the map…');
+      data=await readJSON('data/network.json');
+      data.deckCardIndex=group.deckCardIndex||data.deckCardIndex;
+      interactionIndex=group.interactionIndex?await readJSON('data/'+group.interactionIndex):null;
+      if(interactionIndex&&interactionIndex.deckCount!==data.coverage.collectedDecks)throw Error('Connection previews do not match the atlas.');
+    }
     else data = { group, nodes: [], commanders: [], coverage: { collectedDecks: 0, indexedDecks: 0, commanderEntries: 0, indexedCommanders: 0, verifiedIdentity: 0, reportedDeckReferences: 0, statuses: {}, unmatched: {}, warnings: 0 } };
     data.group ||= group;
     await initializeUsageLayout();
@@ -964,6 +1001,9 @@
       for(const b of document.querySelectorAll('[data-layout]'))b.onclick=()=>{mapLayoutMode=b.dataset.layout;try{localStorage.setItem('mtg-universe-map-style',mapLayoutMode);}catch{}applyMapLayout();makeGraph();fitMap();};
       nameToIndex = new Map(data.nodes.map((c, i) => [c.name, i])); commandersBySlug = new Map(data.commanders.map(c => [c.slug, c]));
       initializeDeckLibrary();initializeFilters();initializeRecommendationFilters();initRenderer();await updateScope();
+      AtlasStartup.update(96,'Preparing deck search…');
+      await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+      if(data.deckCardIndex)await loadDeckMatrix();
       $('#draft-name').oninput=saveDraft;$('#draft-export').onclick=exportDraft;$('#draft-auto-fill').onclick=autoFillDraft;
       $('#draft-commander').onchange=()=>{draftCommanderId=$('#draft-commander').value===''?null:Number($('#draft-commander').value);draftMissingCommander='';saveDraft();updateDeckExplorer();};
       for(const mode of ['similar','exact'])$('#inspiration-'+mode).onclick=()=>{inspirationMode=mode;deckPage=0;selectedDeck=null;saveDraft();updateDeckExplorer();};
@@ -988,8 +1028,10 @@
       await document.fonts.load('16px Mana'); drawGlyphs();requestAnimationFrame(fitMap);
       if(publicEdition){const requested=new URLSearchParams(location.search).get('card');if(requested&&nameToIndex.has(requested))selectCard(nameToIndex.get(requested),true);}
       setInterval(refreshPublishedSnapshot,60000);
+      await AtlasStartup.done();
     } catch (error) {
-      console.error(error); $('#load-error').hidden = false; $('#load-error-message').textContent = error.message;
+      console.error(error); $('#load-error').hidden = true; $('#load-error-message').textContent = error.message;
+      AtlasStartup.fail(error);
     }
   }
   async function refreshPublishedSnapshot() {
@@ -1005,6 +1047,8 @@
       selectionRequest++;selectedConnections=null;selectionFocused=false;connectionsLoading=false;connectionMessage='';
       activeNodes=[];selected=null;hovered=null;if(graphAvailable)graph.clear();
       catalog=nextCatalog;data=next;data.group ||= collection;dataBase=collection.path;snapshotAvailable=true;
+      data.deckCardIndex=collection.deckCardIndex||data.deckCardIndex;
+      interactionIndex=collection.interactionIndex?await readJSON('data/'+collection.interactionIndex):null;
       await initializeUsageLayout();
       nameToIndex=new Map(data.nodes.map((c,i)=>[c.name,i]));commandersBySlug=new Map(data.commanders.map(c=>[c.slug,c]));
       scopeCache.clear();deckChunkCache.clear();cardDeckCache.clear();

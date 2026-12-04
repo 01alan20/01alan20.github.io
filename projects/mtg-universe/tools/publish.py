@@ -2,6 +2,7 @@
 import argparse
 import array
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 import gzip
 import hashlib
 import json
@@ -32,9 +33,10 @@ def pack(source,destination):
     if not re.fullmatch(r'snapshot-\d{8}T\d{12}',release):raise ValueError('Choose a published snapshot data directory.')
     destination.parent.mkdir(parents=True,exist_ok=True)
     if destination.exists():
-        with sqlite3.connect(destination) as db:
+        with closing(sqlite3.connect(destination)) as db:
             row=db.execute("select value from metadata where key='complete'").fetchone()
-            if row and row[0]==release:
+            format_row=db.execute("select value from metadata where key='format'").fetchone()
+            if row and row[0]==release and format_row and format_row[0]=='2':
                 print('Reusing complete pack',destination,flush=True)
                 return
         raise ValueError('Incomplete pack exists; choose a new output filename.')
@@ -44,6 +46,10 @@ def pack(source,destination):
     catalog.append(dict(data['group'],key='HOST100',name='MTG Universe',path=f'releases/{release}/',available=True,collected=data['coverage']['collectedDecks'],indexed=data['coverage']['indexedDecks']))
     data['group']['name']='MTG Universe'
     jobs=[('network.json',encoded(data))]
+    from build_interactions import build as build_interactions
+    jobs.append(('interaction-index-v1.json',encoded(build_interactions(source))))
+    from build_deck_index import encode as encode_deck_index
+    jobs.append(('deck-card-index-v2.bin',encode_deck_index(json.loads(gzip.decompress((source/'deck-card-index.json.gz').read_bytes())))))
     scope=json.loads((source/'scopes/all.json').read_text(encoding='utf-8'))
     scope['tags']={k:dict(sorted(v.items(),key=lambda x:(-x[1],x[0]))[:8]) for k,v in scope.get('tags',{}).items()}
     jobs.append(('scopes/all.json',encoded(scope)))
@@ -60,6 +66,7 @@ def pack(source,destination):
             keep={'id','title','author','cards','commanders','source','updated','tags','bracket','warning'}
             raw=encoded([{k:v for k,v in d.items() if k in keep} for d in decks])
         media='application/octet-stream' if name.endswith('.gz') else 'application/json'
+        if name=='deck-card-index-v2.bin':media='application/x-mtg-decks'
         if name.startswith('connections/all/'):
             pairs=sorted(json.loads(raw),key=lambda p:p[0]);values=array.array('I');last=0
             for card_id,count in pairs:
@@ -67,14 +74,20 @@ def pack(source,destination):
             if sys.byteorder!='little':values.byteswap()
             raw=b'MTGP'+values.tobytes();media='application/x-mtg-pairs'
         return (f'releases/{release}/{name}',gzip.compress(raw,compresslevel=6,mtime=0),hashlib.sha256(raw).hexdigest(),len(raw),media)
-    with sqlite3.connect(destination) as db:
+    with closing(sqlite3.connect(destination)) as db:
         db.executescript('create table assets(path text primary key,gzip blob,sha256 text,raw_size integer,content_type text);create table metadata(key text primary key,value blob);')
         total=0
         with ThreadPoolExecutor(max_workers=6) as pool:
             for i,row in enumerate(pool.map(compress,jobs),1):
                 db.execute('insert into assets values(?,?,?,?,?)',row);total+=len(row[1])
                 if i%3000==0:print(f'Packed {i:,}/{len(jobs):,}; {total/1024**2:.1f} MiB compressed',flush=True)
+        catalog[-1]['interactionIndex']='interaction-index-v1.json'
+        catalog[-1]['deckCardIndex']='deck-card-index-v2.bin'
+        startup=['network.json','usage-layout.json','scopes/all.json','interaction-index-v1.json','deck-card-index-v2.bin','auto-fill/index.json']
+        prefix=f'releases/{release}/'
+        catalog[-1]['startupAssets']=sorted([{'path':name,'bytes':4*((db.execute('select length(gzip) from assets where path=?',(prefix+name,)).fetchone()[0]+2)//3)+128} for name in startup],key=lambda a:-a['bytes'])
         db.execute('insert into metadata values(?,?)',('catalog',gzip.compress(encoded(catalog),compresslevel=6,mtime=0)))
+        db.execute('insert into metadata values(?,?)',('format','2'))
         db.execute('insert into metadata values(?,?)',('complete',release))
         db.commit()
     print(f'Complete: {len(jobs):,} assets, {total/1024**2:.1f} MiB compressed; {data["coverage"]["collectedDecks"]:,} source decks',flush=True)
@@ -85,7 +98,7 @@ def upload(destination,env):
     load_dotenv(env)
     password=os.environ.get('SUPABASE_DB_PASSWORD')
     if not password:raise ValueError('Set SUPABASE_DB_PASSWORD in your ignored local .env file.')
-    with sqlite3.connect(destination) as packed:
+    with closing(sqlite3.connect(destination)) as packed:
         release=packed.execute("select value from metadata where key='complete'").fetchone()[0]
         count,total=packed.execute('select count(*),sum(length(gzip)) from assets').fetchone()
         if total>350*1024**2:raise ValueError('Compressed release exceeds the conservative Free database budget; do not upload.')
