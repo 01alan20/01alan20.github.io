@@ -60,19 +60,28 @@ window.REPORT = {
   "discovery": [
     {
       "label": "Unknown",
-      "count": 6586
+      "count": 6586,
+      "ever": 2040
     },
     {
       "label": "Parents & word of mouth",
-      "count": 342
+      "count": 342,
+      "ever": 49
     },
     {
       "label": "Google",
-      "count": 339
+      "count": 339,
+      "ever": 23
     },
     {
-      "label": "Other discovery",
-      "count": 292
+      "label": "Other named sources",
+      "count": 174,
+      "ever": 18
+    },
+    {
+      "label": "Unclassified (Other)",
+      "count": 118,
+      "ever": 24
     }
   ],
   "quarters": [
@@ -206,5 +215,110 @@ window.REPORT = {
         }
       ]
     }
-  }
+  },
+  "cohorts": [
+    {
+      "year": 2023,
+      "discovery": [
+        {
+          "label": "Parents & word of mouth",
+          "count": 104,
+          "ever": 26
+        },
+        {
+          "label": "Google",
+          "count": 89,
+          "ever": 11
+        }
+      ],
+      "search": [
+        {
+          "label": "Paid Search",
+          "count": 466,
+          "ever": 29
+        },
+        {
+          "label": "Organic Search",
+          "count": 113,
+          "ever": 19
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "discovery": [
+        {
+          "label": "Parents & word of mouth",
+          "count": 199,
+          "ever": 22
+        },
+        {
+          "label": "Google",
+          "count": 202,
+          "ever": 12
+        }
+      ],
+      "search": [
+        {
+          "label": "Paid Search",
+          "count": 483,
+          "ever": 36
+        },
+        {
+          "label": "Organic Search",
+          "count": 316,
+          "ever": 35
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "discovery": [
+        {
+          "label": "Parents & word of mouth",
+          "count": 39,
+          "ever": null
+        },
+        {
+          "label": "Google",
+          "count": 48,
+          "ever": 0
+        }
+      ],
+      "search": [
+        {
+          "label": "Paid Search",
+          "count": 129,
+          "ever": 0
+        },
+        {
+          "label": "Organic Search",
+          "count": 157,
+          "ever": null
+        }
+      ]
+    }
+  ],
+  "experiences": [
+    {
+      "label": "Tour attendance recorded",
+      "count": 1046,
+      "ever": 154
+    },
+    {
+      "label": "Open-house attendance recorded",
+      "count": 446,
+      "ever": 45
+    },
+    {
+      "label": "Both recorded",
+      "count": 148,
+      "ever": 41
+    },
+    {
+      "label": "Neither recorded",
+      "count": 5919,
+      "ever": 1914
+    }
+  ]
 };
