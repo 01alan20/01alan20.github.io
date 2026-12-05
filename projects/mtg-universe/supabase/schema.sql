@@ -44,7 +44,7 @@ begin
 end $$;
 revoke all on function public.mtg_universe_asset(text) from public;
 grant execute on function public.mtg_universe_asset(text) to anon, authenticated;
--- Only this bounded, read-only asset function needs more than anon's 3s default.
-alter function public.mtg_universe_asset(text) set statement_timeout to '30s';
+-- Only this bounded, read-only asset function needs more than anon's 3s default for the larger published deck index.
+alter function public.mtg_universe_asset(text) set statement_timeout to '90s';
 comment on function public.mtg_universe_asset(text) is 'Read-only published atlas assets. Never receives or saves visitor decks.';
 notify pgrst, 'reload schema';
