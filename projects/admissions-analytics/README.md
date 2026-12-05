@@ -73,4 +73,19 @@ Before publishing, review the exact files and repository history being uploaded.
 
 Understand the data → See demand → Explore recorded progression → Investigate gaps → Choose an action.
 
-Each view states its business question, visual, metric denominator, interpretation, limitation, and next action. This document is a plan; EDA results and the interactive site are not yet implemented.
+Each view states its business question, visual, metric denominator, interpretation, limitation, and next action. The dashboard is implemented in index.html, with a synthetic public demonstration and optional private CSV analysis. The source EDA is stored privately and is not included in this repository.
+
+
+## Use the dashboard
+
+Open [the live dashboard](https://01alan20.github.io/projects/admissions-analytics/). The dashboard is first; the EDA walkthrough follows. Filter by first-contact year and recorded traffic source, switch audience questions, and explore engagement measures. Public numbers are fictional, not source findings.
+
+To view your own export, choose Analyse a private CSV. Parsing and calculations run in browser memory. The page uses no remote chart libraries, telemetry, upload endpoint, localStorage or sessionStorage; a Content Security Policy blocks connections. Reset or reload to clear. Do not share private screenshots or save the page with source results embedded.
+
+Tour and application columns are paired by their original campus order. Confirm matching order before interpreting timing. Whole calendar dates are used; negative intervals and tours before first contact are excluded from timing. For each metric, take the shortest valid interval per contact across campuses and report the valid contact count and inconsistent campus-pair count. These are selected observed intervals, not estimated time to enrolment.
+
+The analysis is high-level: there are no detailed admissions assessment records. Available activity counters are marketing emails clicked, number of times contacted, total form submissions, and unique forms submitted. Site visits and unique email clicks are absent. Counter activity is not a chronological customer journey and cannot establish a causal touch threshold.
+
+## Validation
+
+Run `node core.test.cjs` for analytical checks. Serve this directory with `python -m http.server 8793 --bind 127.0.0.1` to preview. No build dependencies are required. Source files: index.html (structure), styles.css (presentation), core.js (analysis), app.js (demo and interaction).
