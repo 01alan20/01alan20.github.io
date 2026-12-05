@@ -1,0 +1,24 @@
+ 'use strict';
+const R=window.REPORT,$=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n===null?'Below 10':n.toLocaleString('en'),pct=(n,d)=>d?`${(100*n/d).toFixed(1)}%`:'—';
+function bars(items,denominator){const max=Math.max(1,...items.map(x=>x.count||0));return items.map(x=>`<div class="bar-row"><span>${esc(x.label)}</span><div class="bar-track"><div class="bar-fill" style="width:${100*(x.count||0)/max}%"></div></div><span class="bar-value">${fmt(x.count)}${denominator&&x.count!==null?` <small>${pct(x.count,denominator)}</small>`:''}</span></div>`).join('');}
+function table(headers,rows){return `<table><thead><tr>${headers.map(h=>`<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map((v,i)=>i?`<td>${esc(v)}</td>`:`<th scope="row">${esc(v)}</th>`).join('')}</tr>`).join('')}</tbody></table>`;}
+const metrics=[['Enquiries',R.total],['Ever enrolled',R.ever],['Enquiry-to-enrolment',pct(R.ever,R.total)],['Visit or event recorded',R.visit]];
+$('kpis').innerHTML=metrics.map(([label,n])=>`<div class="kpi"><span>${label}</span><strong>${typeof n==='string'?n:fmt(n)}</strong></div>`).join('');
+const peak=Math.max(...R.quarters.map(x=>x.count));
+$('trend').innerHTML=R.quarters.map((q,i)=>`<div class="trend-col"><div class="trend-value">${fmt(q.count)}</div><div class="trend-bar" style="height:${108*q.count/peak}px" title="${esc(q.label)}: ${q.count} enquiries${i===0||i===R.quarters.length-1?' (partial quarter)':''}"></div><span>${q.label.replace(' ','<br>')}${i===0||i===R.quarters.length-1?'<small>Partial</small>':''}</span></div>`).join('');
+$('timing').innerHTML=R.intervals.map((t,i)=>`<div class="timing-row" title="Median calendar days among valid date pairs. Inconsistent dates excluded; repeat visits may be overwritten."><div>${['Enquiry to tour date','Enquiry to application','Tour date to application'][i]}<small>${fmt(t.n)} valid records</small></div><strong>${t.median} <span>days</span></strong></div>`).join('');
+const decisions={leaders:['Build on community conversion',`${pct(R.ever,R.total)} of eligible enquiries have evidence of enrolment, including students who later withdrew or graduated.`],marketing:['Improve the search-to-school journey','Compare paid and organic conversion, then test the message and visit invitation.'],admissions:['Connect the next conversation to enrolment','Make visits and follow-up easy to act on, and keep dated attendance and enrolment records.']};
+function audience(role){$('decision').innerHTML=`<h3>${decisions[role][0]}</h3><p>${decisions[role][1]}</p>`;}
+document.querySelectorAll('[data-role]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-role]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));audience(b.dataset.role);}));audience('leaders');
+function conversion(items){return `<div class="conversion-head"><span>Source / experience</span><span>Conversion</span><span>Enrolled / enquiries</span></div>`+items.map(r=>{const rate=r.count&&r.ever!==null?100*r.ever/r.count:null;return `<div class="conversion-row"><span>${esc(r.label)}</span><div class="conversion-measure"><div class="bar-track"><div class="bar-fill" style="width:${rate===null?0:rate}%"></div></div><strong>${rate===null?'—':rate.toFixed(1)+'%'}</strong></div><span class="conversion-count">${r.ever===null?'Below 10':fmt(r.ever)} / ${r.count===null?'Below 20':fmt(r.count)}</span></div>`;}).join('');}
+function renderComparisons(){const year=$('cohort').value,cohort=R.cohorts.find(x=>String(x.year)===year),community=cohort?cohort.discovery:R.discovery.filter(x=>x.label!=='Unknown');$('community-conversion').innerHTML=conversion(community);
+const search=cohort?cohort.search:R.sources.filter(x=>['Paid Search','Organic Search'].includes(x.label));$('search-conversion').innerHTML=conversion(search);
+}
+const renderBase=renderComparisons;
+renderComparisons=function(){renderBase();const recent=$('cohort').value==='2025';$('community-intro').textContent=recent?'Recent enquiries have had less time to enrol. The available outcomes are too limited for a source ranking.':'Parents and word of mouth convert at roughly twice the rate of self-reported Google enquiries.';$('search-intro').textContent=recent?'Recent search enquiries are still developing. Compare their outcomes again after a longer follow-up period.':$('cohort').value==='all'?'Paid search brings more enquiries and total enrolments. Organic search has the higher conversion rate.':'Organic search has the higher recorded conversion rate within this first-contact year.';};
+$('cohort').addEventListener('change',renderComparisons);renderComparisons();
+$('experience-conversion').innerHTML=conversion(R.experiences);
+
+
