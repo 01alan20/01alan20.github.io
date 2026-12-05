@@ -62,3 +62,8 @@ Attendance groups are mutually exclusive: tour attendance only (154/1,046); open
 Family conversations outside the CRM are business context supplied by the owner. Low recorded activity alone does not establish communication channels or low family engagement. CRM engagement is therefore a short measurement observation rather than a principal analysis chapter.
 
 The chosen palette is ink navy, warm ivory and burnt orange. The temporary palette selector was removed after the owner selected this direction.
+
+
+## Editorial refinement
+
+The public page ends with school experiences and a short community narrative. Chart notes, the search-test panel, the repeated journey section and the closing measurement section were removed to keep the page focused. Analytical definitions and limitations remain documented here. Parent recommendations are described as a strong recorded discovery-to-enrolment association, not proof of cost efficiency or families’ prior intentions.
