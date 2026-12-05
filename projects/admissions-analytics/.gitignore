@@ -1,0 +1,17 @@
+# Keep source data and private analytical outputs outside the public project.
+data/
+private/
+raw/
+outputs/
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.parquet
+*.pkl
+*.sqlite*
+*.log
+.env
+.env.*
+.ipynb_checkpoints/
+__pycache__/
