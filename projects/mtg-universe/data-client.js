@@ -1,5 +1,5 @@
 /* Read-only transport. Only published data enters the local cache; never drafts. */
-((root,factory)=>{const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.MTGUniverseData=api.createClient(root.MTG_UNIVERSE_CONFIG);})(globalThis,()=>{
+((root,factory)=>{const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.MTGUniverseData=api.createClient({staticAssets:true});})(globalThis,()=>{
  function decodeDeckIndex(bytes){
   if(bytes.length<5||bytes[0]!==77||bytes[1]!==84||bytes[2]!==71||bytes[3]!==68)throw Error('Invalid deck index.');
   let position=4;
@@ -9,7 +9,7 @@
   if(position!==bytes.length)throw Error('Unexpected deck index bytes.');return {version:1,deckCount,decks};
  }
  function createClient(config,fetchImpl=globalThis.fetch.bind(globalThis),options={}){
-  if(!config||!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.url)||!config.publishableKey?.startsWith('sb_publishable_'))throw Error('MTG Universe data configuration is missing.');
+  if(!config?.staticAssets&&(!config||!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.url)||!config.publishableKey?.startsWith('sb_publishable_')))throw Error('MTG Universe data configuration is missing.');
   const memory=new Map(),pending=new Map();let memoryBytes=0,cachePromise;
   const cacheBase=globalThis.location?.href||'https://mtg-universe.invalid/';
   const key=path=>new URL('__atlas_cache__/'+encodeURIComponent(path),cacheBase).href;
@@ -22,6 +22,16 @@
    if(immutable&&pending.has(path)){const value=await pending.get(path);progress?.(1,true);return value;}
    const task=(async()=>{
     const cache=immutable?await store():null;
+    if(config.staticAssets){
+     const response=await fetchImpl(new URL('atlas/'+path+'.gz',cacheBase).href,{cache:immutable?'default':'no-cache'});
+     if(!response.ok)throw Error('Atlas data request failed ('+response.status+').');
+     const bytes=new Uint8Array(await response.arrayBuffer());
+     const media=path.includes('/connections/all/')?'application/x-mtg-pairs':'application/json';
+     const value={bytes,media};
+     if(immutable)remember(path,value);
+     progress?.(1,false);
+     return value;
+    }
     if(cache){try{const hit=await cache.match(key(path));if(hit){const bytes=new Uint8Array(await hit.arrayBuffer());if(bytes[0]===31&&bytes[1]===139){const value={bytes,media:hit.headers.get('X-MTG-Content-Type')||'application/json'};remember(path,value);progress?.(1,true);return value;}await cache.delete?.(key(path));}}catch{}}
     const url=new URL(config.url+'/rest/v1/rpc/mtg_universe_asset');url.searchParams.set('asset_path',path);
     const response=await fetchImpl(url.href,{method:'GET',headers:{apikey:config.publishableKey,Accept:'application/json'},credentials:'omit',referrerPolicy:'no-referrer',cache:immutable?'default':'no-cache'});
