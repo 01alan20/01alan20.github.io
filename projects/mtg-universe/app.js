@@ -801,6 +801,8 @@
   function renderDeckRecommendations(){
     const root=$('#deck-recommendation-list');root.replaceChildren();
     $('#deck-recommendation-note').textContent=![...deckSelectedIds].some(id=>!data.nodes[id].basic)?'Common starting points across the collected decks. Add cards to personalize suggestions.':inspirationMode==='similar'?'Used in the closest source decks. Click a suggestion to add it to your deck.':'Actual inclusion in decks containing all your nonbasic cards. Click a suggestion to add it.';
+    const aggregate=!data.deckCardIndex;
+    if(aggregate)$('#deck-recommendation-note').textContent='Based on aggregate pairings with your draft. Click a suggestion to add it.';
     const eligible=deckRecommendations.filter(c=>AtlasDeckAnalysis.recommendationMatches(data.nodes[c.id],recommendationTypes,recommendationColors)&&draftColorFits(data.nodes[c.id])&&data.nodes[c.id].legalities?.commander==='legal');
     deckNeighborhoodIds.clear();for(const c of eligible.slice(0,120))deckNeighborhoodIds.add(c.id);scheduleDetail();
     const candidates=eligible.slice(0,20);
@@ -808,18 +810,43 @@
     for(const {id,count} of candidates){
       const control=button('',()=>toggleDeckCard(id),'deck-recommendation');
       control.dataset.cardId=id;
-      control.setAttribute('aria-label',`Add ${data.nodes[id].name}: ${count} of ${deckMatchRefs.length} matching decks`);
+      control.setAttribute('aria-label',`Add ${data.nodes[id].name}`);
       const icon=text('i','');icon.className='ms ms-'+data.nodes[id].type.toLowerCase();icon.style.color=nodeColor(data.nodes[id]);icon.setAttribute('aria-hidden','true');
       const name=text('span',data.nodes[id].name);name.append(text('small',data.nodes[id].type));
-      control.append(icon,name,text('span',pct(count,deckMatchRefs.length)),text('small',`${nf.format(count)}/${nf.format(deckMatchRefs.length)}`));root.append(control);
+      control.append(icon,name);
+      if(aggregate)control.append(text('small',`Pairs with ${count} draft ${count===1?'card':'cards'}`));
+      else control.append(text('span',pct(count,deckMatchRefs.length)),text('small',`${nf.format(count)}/${nf.format(deckMatchRefs.length)}`));
+      root.append(control);
     }
-    if(!candidates.length)root.append(text('p',deckMatchRefs?.length?'No suggestions match these filters and your commander. Change or clear a filter.':'There are no matching decks to recommend from.','empty-copy'));
+    if(!candidates.length)root.append(text('p',aggregate?(deckRecommendations.length?'No suggestions match your filters.':'Add a nonbasic card with atlas pairings to get suggestions.'):deckMatchRefs?.length?'No suggestions match these filters and your commander. Change or clear a filter.':'There are no matching decks to recommend from.','empty-copy'));
   }
 
   async function updateDeckExplorer(){
     const request=++deckExplorerRequest,version=dataBase,criteria=new Set([...deckSelectedIds].filter(id=>!data.nodes[id].basic));
     deckExplorerLoading=true;renderDeckSelection();$('#deck-explorer-status').textContent='Finding decks and shared cards…';
     if(currentView==='decks')makeGraph();
+    if(!data.deckCardIndex){
+      const suggestions=new Map();
+      for(const seed of criteria){
+        const role=seed===draftCommanderId?'commander':'card';
+        const context=AtlasInteractions.context(interactionIndex,seed,role)||AtlasInteractions.context(interactionIndex,seed,'card');
+        for(const [id,shared] of context?.rows||[]){
+          const card=data.nodes[id];
+          if(!card||card.basic||criteria.has(id)||!draftColorFits(card)||card.legalities?.commander!=='legal')continue;
+          const suggestion=suggestions.get(id)||{id,count:0,score:0};
+          suggestion.count++;
+          suggestion.score+=shared/Math.max(1,context.total);
+          suggestions.set(id,suggestion);
+        }
+      }
+      deckRecommendations=[...suggestions.values()].sort((a,b)=>b.score-a.score||b.count-a.count||a.id-b.id);
+      deckRelatedCounts=new Map(deckRecommendations.map(({id,count})=>[id,count]));
+      deckLabelIds=new Set(deckRecommendations.slice(0,6).map(({id})=>id));
+      deckMatchRefs=[];deckExplorerLoading=false;
+      $('#deck-explorer-status').textContent='Suggestions use aggregate card pairings.';
+      renderDeckRecommendations();renderDecks();if(currentView==='decks')makeGraph();
+      return;
+    }
     try{
       await loadDeckMatrix();
       if(request!==deckExplorerRequest||version!==dataBase)return;
@@ -843,6 +870,13 @@
   async function renderDecks() {
     const request = ++deckRequest;
     const version=dataBase;
+    if(!data.deckCardIndex){
+      $('#decks-summary').textContent='Source decks unavailable';
+      $('#deck-list').replaceChildren(text('p','Individual decklists are private in this release. Use the card suggestions above for inspiration.','empty-copy'));
+      $('#deck-detail').hidden=true;
+      $('#deck-discovery').hidden=false;
+      return;
+    }
     try {
     const refs=deckMatchRefs||[];
     const maxPage = Math.max(0, Math.ceil(refs.length / 12) - 1); deckPage = Math.min(deckPage, maxPage);
