@@ -1,4 +1,4 @@
-﻿/* --------------------------
+/* --------------------------
    Tiny SPA Router + Insights
 ---------------------------*/
 
@@ -36,6 +36,12 @@ const POSTS = [
 ];
 
 const WRITINGS = [
+  {
+    bucket: "Dissertation",
+    title: "Doctoral Dissertation",
+    summary: "Explore the dissertation in the university library catalogue.",
+    url: "https://uosc.primo.exlibrisgroup.com/permalink/01USC_INST/1ds3rtj/alma991051080868903731"
+  },
   {
     bucket: "Academic Journals",
     title: "More Support, Limited Impact: Holistic Support Services and Student Success at U.S. Four-Year Colleges",
@@ -102,7 +108,7 @@ const WRITINGS = [
   }
 ];
 
-const WRITING_BUCKET_ORDER = ["Academic Journals", "Newspaper", "Times Higher Education"];
+const WRITING_BUCKET_ORDER = ["Dissertation", "Academic Journals", "Newspaper", "Times Higher Education"];
 
 // ---------- Utilities ----------
 const byId = (id) => document.getElementById(id);
