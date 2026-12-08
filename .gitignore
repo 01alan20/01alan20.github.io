@@ -72,3 +72,6 @@ output/mono-commander-pilot/
 # Keep the condo dashboard's manual data pipeline in the repository.
 !/projects/condo-roi/scripts/
 !/projects/condo-roi/scripts/*.py
+
+# Website drafts are local only.
+/drafts/
