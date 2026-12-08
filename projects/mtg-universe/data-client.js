@@ -23,10 +23,10 @@
    const task=(async()=>{
     const cache=immutable?await store():null;
     if(config.staticAssets){
-     const response=await fetchImpl(new URL('atlas/'+path+'.gz',cacheBase).href,{cache:immutable?'default':'no-cache'});
+     const response=await fetchImpl(new URL('atlas/'+path+'.gz',cacheBase).href,{cache:immutable&&!path.endsWith('/network.json')?'default':'no-cache'});
      if(!response.ok)throw Error('Atlas data request failed ('+response.status+').');
      const bytes=new Uint8Array(await response.arrayBuffer());
-     const media=path.includes('/connections/all/')?'application/x-mtg-pairs':'application/json';
+     const media=path.endsWith('/deck-card-index-v2.bin')?'application/x-mtg-decks':path.includes('/connections/all/')?'application/x-mtg-pairs':'application/json';
      const value={bytes,media};
      if(immutable)remember(path,value);
      progress?.(1,false);
