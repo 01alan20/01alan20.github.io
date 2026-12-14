@@ -48,6 +48,11 @@ body{
 .container{max-width:1200px; margin:0 auto; padding:2rem}
 
 /* HOME */
+.education-stories{display:grid; grid-template-columns:1fr 1fr; gap:1.4rem; max-width:820px; margin:3rem auto 0; padding:0 1.5rem; text-align:left}
+.education-stories a{border-top:2px solid var(--accent); padding-top:.75rem; font-size:1.12rem; line-height:1.4; font-weight:650; color:var(--text-primary); text-decoration:none}
+.education-stories small{display:block; margin-bottom:.3rem; font-size:.85rem; color:var(--text-secondary)}
+.education-stories a:hover,.education-stories a:focus-visible{color:var(--accent); text-decoration:underline}
+@media(max-width:640px){.education-stories{grid-template-columns:1fr; margin-top:2rem}}
 .hero{text-align:center; padding:5rem 0; background:linear-gradient(135deg,var(--bg-primary),var(--bg-secondary))}
 .hero h1{
   font-size:3rem; margin-bottom:.5rem; line-height:1.1;

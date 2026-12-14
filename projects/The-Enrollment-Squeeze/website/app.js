@@ -396,6 +396,7 @@ function renderForecast(){
   $("momentum-output").textContent=momentum+"%";
   const m=modelInstitution(selectedInstitution,year,path,momentum);
   $("institution-name").textContent=selectedInstitution.name;
+  $("financial-profile").href="financial-risk/?school="+encodeURIComponent(selectedInstitution.unitid)+"#explorer";
   $("institution-context").textContent=selectedInstitution.peerLabel;
   $("headline-enrollment").textContent=fmtInt(m.projectedUG);
   $("headline-change").textContent=`${fmtPct(m.ugChange)} from ${fmtInt(selectedInstitution.currentUG)}`;
