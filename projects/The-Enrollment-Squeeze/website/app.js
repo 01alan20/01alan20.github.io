@@ -12,8 +12,9 @@ const ADULT_POP_INDEX = window.ENROLLMENT_ADULT_POP_INDEX || {};
 const ADULT_POP_INDEX_BY_STATE = window.ENROLLMENT_ADULT_POP_INDEX_BY_STATE || {};
 
 let stateRows = FALLBACK_STATES;
-let institutions = FALLBACK_INSTITUTIONS;
-let selectedInstitution = FALLBACK_INSTITUTIONS[0];
+const recruitment=window.Recruitment;
+let institutions = FALLBACK_INSTITUTIONS.map(row=>({...row,currentUG:recruitment?.data.sites[row.unitid]?.degree??row.currentUG,adultUGShare:ADULT_UG_SHARES[row.unitid]??0}));
+let selectedInstitution = institutions[0];
 
 const $ = id => document.getElementById(id);
 const fmtInt = n => new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).format(Math.round(n||0));
@@ -33,7 +34,8 @@ function renderHeroChart(){
   const w=1200,h=300,p={l:62,r:30,t:25,b:42};
   svg.setAttribute("viewBox",`0 0 ${w} ${h}`);
   svg.innerHTML="";
-  const xs=NATIONAL.map(d=>d.year), ys=NATIONAL.map(d=>d.graduates);
+  const annual=recruitment?Array.from({length:26},(_,i)=>({year:2016+i,graduates:Object.values(recruitment.data.grads).reduce((n,g)=>n+g[2016+i],0)})):NATIONAL;
+  const xs=NATIONAL.map(d=>d.year);
   const x=d=>p.l+(d-Math.min(...xs))/(Math.max(...xs)-Math.min(...xs))*(w-p.l-p.r);
   const minY=3350000,maxY=3920000;
   const y=d=>p.t+(maxY-d)/(maxY-minY)*(h-p.t-p.b);
@@ -46,16 +48,16 @@ function renderHeroChart(){
     const t=svgEl("text",{x:x(v),y:h-12,"text-anchor":"middle",fill:"#718092","font-size":"12"});
     t.textContent=v;svg.append(t);
   });
-  const observed=NATIONAL.filter(d=>d.year<=2024);
-  const projected=NATIONAL.filter(d=>d.year>=2024);
+  const observed=annual.filter(d=>d.year<=2023);
+  const projected=annual.filter(d=>d.year>=2023);
   function path(rows){
     return rows.map((d,i)=>(i?"L":"M")+x(d.year)+","+y(d.graduates)).join(" ");
   }
   svg.append(svgEl("path",{d:path(observed),fill:"none",stroke:"#0d2340","stroke-width":"4"}));
   svg.append(svgEl("path",{d:path(projected),fill:"none",stroke:"#1f8588","stroke-width":"4","stroke-dasharray":"10 9"}));
-  NATIONAL.forEach(d=>svg.append(svgEl("circle",{cx:x(d.year),cy:y(d.graduates),r:d.year===2026?7:4,fill:d.year<=2024?"#0d2340":"#1f8588"})));
-  const ann=svgEl("text",{x:x(2026)+12,y:y(3847113)-15,fill:"#0d2340","font-size":"13","font-weight":"700"});
-  ann.textContent="Projected peak";svg.append(ann);
+  NATIONAL.forEach(d=>svg.append(svgEl("circle",{cx:x(d.year),cy:y(d.graduates),r:d.year===2026?7:4,fill:d.year<=2023?"#0d2340":"#1f8588"})));
+  const ann=svgEl("text",{x:x(2026)+12,y:y(3847113)-9,fill:"#0d2340","font-size":"13","font-weight":"700"});
+  ann.textContent="2026 comparison year";svg.append(ann);
 }
 
 function renderPipeline(){
@@ -103,8 +105,8 @@ function normalizeInstitution(row){
   const currentUG=+(row.latestScorecardUG ?? row.currentUG ?? row.ugds ?? row.undergraduate ?? 0);
   const first=+(row.firstTimeClass ?? row.firstTimeTotal ?? row.first_time_class ?? Math.max(50,currentUG*.20));
   const intl=Number(row.internationalFTShare ?? row.internationalShare ?? row.internationalUGShare ?? 0.05);
-  const home=Number(row.homeStateShare ?? row.inStateFTShare ?? row.inStateShare ?? 0.60);
-  const other=Number(row.otherStateShare ?? row.outStateFTShare ?? row.outStateShare ?? Math.max(0,1-home-intl));
+  const home=Number(row.homeShare ?? row.homeStateShare ?? row.inStateFTShare ?? row.inStateShare ?? 0.60);
+  const other=Number(row.otherShare ?? row.otherStateShare ?? row.outStateFTShare ?? row.outStateShare ?? Math.max(0,1-home-intl));
   const unknown=Math.max(0,1-home-other-intl);
   return {
     unitid:String(row.unitid ?? row.UNITID ?? row.id ?? row.name),
@@ -216,7 +218,7 @@ function renderStateGrid(rows){
     const [col,row]=pos,d=byState.get(code),v=d?.change??0;
     return `<button type="button" class="state-grid-tile${Math.abs(v)<.015?" neutral":""}"
       style="grid-column:${col};grid-row:${row};background:${changeColor(v)}"
-      data-tip="${d?.name||code}: ${fmtPct(v)}"
+      data-edge="${col>=10?"right":col<=3?"left":"middle"}" data-tip="${d?.name||code}: ${fmtPct(v)}"
       aria-label="${d?.name||code}, ${fmtPct(v)} projected change">${code}</button>`;
   }).join("");
 }
@@ -268,17 +270,25 @@ function renderSizeBars(){
 }
 
 function internationalMultiplier(year,path){
+  if(recruitment)return recruitment.recovery(year,path);
   const base={2030:1,2035:1.08,2041:1.16};
   const limited={2030:.92,2035:1,2041:1.06};
   const strong={2030:1.04,2035:1.15,2041:1.28};
   return (path==="limited"?limited:path==="strong"?strong:base)[year]||1;
 }
 function nationalMarketIndex(year){
+  if(recruitment){
+    const count=y=>Object.values(recruitment.data.grads).reduce((n,g)=>n+g[y],0);
+    return count(year)/count(2024);
+  }
   const base=NATIONAL.find(d=>d.year===2026).four;
   const target=NATIONAL.find(d=>d.year===year)?.four||base;
   return target/base;
 }
 function stateMarketIndex(inst,year){
+  const g=recruitment?.data.grads[inst.state];
+  if(g)return g[year]/g[2024];
+  if(recruitment)return nationalMarketIndex(year);
   const rows=stateRows.filter(r=>r.state===inst.state);
   const row=rows.find(r=>r.year===year);
   if(row){
@@ -297,13 +307,16 @@ function modelInstitution(inst,year,path,momentumShare){
   const other0=first*inst.otherShare;
   const intl0=first*inst.internationalShare;
   const unknown0=Math.max(0,first-home0-other0-intl0);
-  const stateIdx=stateMarketIndex(inst,year);
+  const mode=$("local-market")?.value||"state";
+  const geo=recruitment?.data.grads[inst.state]?recruitment.markets({uid:inst.unitid,state:inst.state},year,mode):null;
+  const stateIdx=geo?geo[0][0]:stateMarketIndex(inst,year);
+  const otherIdx=geo&&recruitment.data.sites[inst.unitid]?.origins?geo[1][0]:nationalMarketIndex(year);
   const natIdx=nationalMarketIndex(year);
   const horizon=(year-2024)/(2041-2024);
-  const residual=clamp(inst.historicalResidual||inst.observedChange||0,-.20,.20);
+  const residual=clamp(inst.historicalResidual??inst.observedChange??0,-.20,.20);
   const momentum=1+residual*(momentumShare/100)*horizon;
   const home=home0*stateIdx*momentum;
-  const other=other0*natIdx*momentum;
+  const other=other0*otherIdx*momentum;
   const intl=intl0*internationalMultiplier(year,path)*Math.max(.85,momentum);
   const unknown=unknown0*natIdx;
   const projectedFirst=Math.max(0,home+other+intl+unknown);
@@ -312,14 +325,21 @@ function modelInstitution(inst,year,path,momentumShare){
   const stockWeight=.62+.18*retention;
   const projectedUG=Math.max(0,inst.currentUG*(1-stockWeight+stockWeight*firstRatio));
   const adultShare=clamp(inst.adultUGShare||0,0,1);
-  const adultIndex=Number(ADULT_POP_INDEX_BY_STATE[inst.state]?.[String(year)] ?? ADULT_POP_INDEX[String(year)] ?? 1);
+  const legacy=ADULT_POP_INDEX_BY_STATE[inst.state]||ADULT_POP_INDEX;
+  let adultIndex=(legacy[year]??1)/(legacy[2024]??1);
+  if(geo){
+    const pop=recruitment.data.pools[inst.state][0];
+    const domestic=home0+other0;
+    const share=domestic?home0/domestic:1;
+    adultIndex=[1,2,3].reduce((v,j)=>v+pop[j]*(share*geo[0][j+1]+(1-share)*geo[1][j+1]),0)/(pop[1]+pop[2]+pop[3]);
+  }
   const adultAdjustedUG=projectedUG*(1-adultShare)+inst.currentUG*adultShare*adultIndex;
   const finalProjectedUG=Math.max(0,adultAdjustedUG);
   const ugChange=inst.currentUG?finalProjectedUG/inst.currentUG-1:0;
   const fteRatio=.86;
   const tuition=(finalProjectedUG-inst.currentUG)*fteRatio*(inst.tuitionPerFTE||15000);
   const currentTuition=inst.currentUG*fteRatio*(inst.tuitionPerFTE||15000);
-  return {first,home0,other0,intl0,unknown0,home,other,intl,unknown,projectedFirst,firstRatio,projectedUG:finalProjectedUG,ugChange,tuition,currentTuition,stateIdx,natIdx,momentum};
+  return {first,home0,other0,intl0,unknown0,home,other,intl,unknown,projectedFirst,firstRatio,projectedUG:finalProjectedUG,ugChange,tuition,currentTuition,stateIdx,natIdx,momentum,adultIndex,adultShare};
 }
 
 function findInstitution(name){
@@ -397,7 +417,12 @@ function renderForecast(){
   const m=modelInstitution(selectedInstitution,year,path,momentum);
   $("institution-name").textContent=selectedInstitution.name;
   $("financial-profile").href="financial-risk/?school="+encodeURIComponent(selectedInstitution.unitid)+"#explorer";
-  $("institution-context").textContent=selectedInstitution.peerLabel;
+  const site=recruitment?.data.sites[selectedInstitution.unitid];
+  const mode=$("local-market").value;
+  const area=site?.city?site.city+' · '+site.county:site?.county;
+  const baseline=site?.degree&&site?.first?'2024 degree/certificate-seeking baseline':'Archived estimate · 2024 enrollment or intake unverified';
+  const locationNote=!recruitment?.data.grads[selectedInstitution.state]?'US graduate trend used':mode!=='state'&&!({recent:site?.county,historical:site?.historic,urban:site?.urban})[mode]?'No local match · state trend used':'';
+  $("institution-context").textContent=[area,baseline,locationNote,ADULT_UG_SHARES[selectedInstitution.unitid]!=null?fmtPct(m.adultShare).replace('+','')+' age 25+ · adult market '+fmtPct(m.adultIndex-1):'Adult age share unavailable'].filter(Boolean).join(' · ');
   $("headline-enrollment").textContent=fmtInt(m.projectedUG);
   $("headline-change").textContent=`${fmtPct(m.ugChange)} from ${fmtInt(selectedInstitution.currentUG)}`;
   const conf=confidenceFor(selectedInstitution,year);
@@ -420,7 +445,7 @@ function renderForecast(){
     ["Home market",m.home-m.home0,(m.home-m.home0)>=0?"positive":"negative"],
     ["Other states",m.other-m.other0,(m.other-m.other0)>=0?"positive":"negative"],
     ["International",m.intl-m.intl0,(m.intl-m.intl0)>=0?"positive":"negative"],
-    ["Capture trend",(m.home0+m.other0)*(m.momentum-1),(m.momentum-1)>=0?"positive":"negative"],
+    ["Unknown",m.unknown-m.unknown0,m.unknown>=m.unknown0?"positive":"negative"],
     [`${year} class`,m.projectedFirst,"total"]
   ];
   const max=Math.max(...components.map(d=>Math.abs(d[1])),m.first);
@@ -520,8 +545,8 @@ function updateProgress(){
 
 $("pipeline-year").addEventListener("change",renderPipeline);
 $("state-select").addEventListener("change",renderState);
-$("state-year").addEventListener("change",()=>{populateControls();});
-["institution-search","forecast-year","international-path","momentum-slider"].forEach(id=>{
+$("state-year").addEventListener("change",renderState);
+["institution-search","forecast-year","international-path","momentum-slider","local-market"].forEach(id=>{
   $(id).addEventListener(id==="institution-search"?"change":"input",renderForecast);
 });
 ["home","other","intl"].forEach(k=>{

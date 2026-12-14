@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -47,7 +47,7 @@
         </div>
       </div>
       <div class="hero-chart-wrap">
-        <div class="chart-label-row"><span>Observed history</span><span class="projected-key">Projected</span></div>
+        <div class="chart-label-row"><span>WICHE through 2023</span><span class="projected-key">Projected</span></div>
         <svg id="hero-chart" class="chart-svg" role="img" aria-label="Historical and projected U.S. high-school graduates"></svg>
       </div>
     </section>
@@ -55,8 +55,8 @@
     <section id="pool" class="chapter section-shell">
       <div class="chapter-copy reveal">
         
-        <h2>The student pipeline has peaked.</h2>
-        <p>High-school graduates are only the first stage. A smaller graduating class becomes a smaller, but still consequential, pool of likely college and four-year entrants.</p>
+        <h2>The graduating class gets smaller after 2025.</h2>
+        <p>WICHE puts the peak at 3.87 million high school graduates in 2025. We use 2026 as the starting point for the national comparison. A smaller graduating class becomes a smaller, but still consequential, pool of likely college and four-year entrants.</p>
         <aside class="takeaway" id="pipeline-takeaway">By 2041, the United States is projected to produce 423,702 fewer high-school graduates and 177,390 fewer likely four-year entrants than in 2026.</aside>
       </div>
       <div class="editorial-surface reveal">
@@ -81,7 +81,7 @@
       <div class="section-shell">
         <div class="chapter-copy narrow reveal">
           
-          <h2>The future student pool changes shape before it meets the current system.</h2>
+          <h2>Where will colleges find their next class?</h2>
           <p>Start with the national geography. The 2041 student pool grows in a smaller group of states while much of the Midwest and Northeast contracts.</p>
           <aside class="takeaway">Only after seeing where the pool changes should we ask whether each state's resident supply can sustain its current entering classes.</aside>
         </div>
@@ -199,7 +199,7 @@
     <section id="institutions" class="chapter section-shell">
       <div class="chapter-copy reveal">
         
-        <h2>Urbanization and institutional reputation appear to underpin observed growth.</h2>
+        <h2>Enrollment growth was more common at larger, more selective colleges.</h2>
         <p>Large, selective, higher-retention institutions and colleges in cities and suburbs grew more often. These are visible signals of market reach and reputation, while smaller, broadly admitting, rural, and town-based institutions declined more often.</p>
         <aside class="takeaway">Reputation is not measured directly. Size, selectivity, retention, and metropolitan location are treated as observable signals of institutional strength and reach. The relationships show concentration, not causation.</aside>
       </div>
@@ -251,11 +251,12 @@
         <div class="chapter-copy narrow">
           
           <h2>What might 2041 look like for an individual institution?</h2>
-          <p>The model starts with the institution's current entering-class mix, resizes its domestic markets, carries forward a bounded share of its recent relative trend, and lets international intake recover from 2030 onward.</p>
+          <p>Start with fall 2024 degree- or certificate-seeking undergraduates. Younger students follow the high school pipeline. Where age data exist, students aged 25 and over follow adult population trends. Local scenarios use state trends where local data are missing. <a href="financial-risk/index.html#market-method">See assumptions</a>.</p>
           
         </div>
 
         <div class="forecast-shell reveal">
+          <aside class="takeaway">By 2041, 1,087 of 1,606 colleges with verified fall 2024 intake and degree-seeking enrollment show a decline under the default assumptions. That scenario uses state trends, central international recovery and 35% of each college’s recent relative trend.</aside>
           <div class="forecast-controls">
             <label class="search-label">Institution
               <input id="institution-search" list="institution-options" value="The University of Alabama" autocomplete="off">
@@ -274,6 +275,9 @@
                 <option value="central" selected>Central</option>
                 <option value="strong">Strong</option>
               </select>
+            </label>
+            <label>Local market
+              <select id="local-market"><option value="state">State baseline</option><option value="recent">Recent migration</option><option value="historical">Age-specific migration</option><option value="urban">Urban growth</option></select>
             </label>
             <label>Trend persistence
               <input id="momentum-slider" type="range" min="0" max="70" value="35">
@@ -511,6 +515,7 @@
           </div>
         </article>
 
+        <aside class="takeaway">What happens to a college’s budget if it fills its seats but earns less from each one? <a href="financial-risk/index.html">Part two follows enrollment through financial aid, net tuition and debt →</a></aside>
         <blockquote class="conclusion-quote reveal">
           The institutions best positioned for next enrollment era will not be those waiting for students to return. They will be the institutions that make themselves easier to enter, easier to justify, and better able to build stronger pathways through higher education.
         </blockquote>
@@ -532,7 +537,7 @@
   <footer>
     <div>
       <strong>The Enrollment Squeeze</strong>
-      <p>Working model built from the current project structure. National values use the project's existing WICHE-based series. The institution forecast is an explicit prototype model, not an official projection.</p>
+      <p>State projections use WICHE graduate counts with a common 41.9% four-year entry assumption. Campus estimates are scenarios based on fall 2024 recruitment.</p>
     </div>
     <div>
       <span>Sources represented in the project</span>
@@ -547,6 +552,8 @@
   <script src="data/state_grid_layout.js"></script>
   <script src="data/us_urban_centres_2041.js"></script>
   <script src="urban-map.js"></script>
+  <script src="data/recruitment_markets.js"></script>
+  <script src="markets.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

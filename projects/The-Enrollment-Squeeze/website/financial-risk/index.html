@@ -7,6 +7,8 @@
 <meta name="description" content="Median net tuition fell 20.7% after inflation from 2019 to 2024 across 1,534 US institutions. Explore financial pressure and enrollment scenarios across a wider roster of 1,849 schools.">
 <link rel="stylesheet" href="editorial.css">
 <script src="editorial-data.js" defer></script>
+<script src="../data/recruitment_markets.js" defer></script>
+<script src="../markets.js" defer></script>
 <script src="editorial.js" defer></script>
 </head>
 <body>
@@ -88,21 +90,35 @@
 </section>
 <section id="outlook">
 <h2>When two pressures meet</h2>
-<p class="lead">Which schools already face financial strain and could also see fewer undergraduates? We paired FY2024 ratings with high school graduate projections for the states each college recruits from. The comparison covers 1,594 institutions and holds recruitment shares and international enrollment steady.</p>
+<p class="lead">Which schools already face financial strain and could also see fewer undergraduates? Part one focused on degree-seeking recruitment. Here we include nondegree undergraduates and pair enrollment with FY2024 financial ratings for 1,586 institutions. This comparison carries forward none of each school’s past trend, holds domestic recruitment shares steady and assumes a central international recovery from fall 2024.</p>
 <label>Undergraduate outlook for <select id="horizon"><option>2030</option><option>2035</option><option selected>2041</option></select></label>
 <div id="matrix"></div>
 </section>
 <section id="stress">
+<h2>Who could enroll next?</h2>
+<p class="lead">A smaller graduating class can coincide with a growing pool of adults. Compare the two before testing what a change in recruitment could mean for tuition.</p>
+<label>Recruitment market <select id="pool-state"></select></label>
+<div id="pool-view"></div>
+<p>Each row describes a separate pool. High school graduates overlap with the age groups. Only a fraction of residents will enroll.</p>
 <h2>How much tuition is at stake?</h2>
-<p class="lead">The outlook above holds recruitment steady. What happens to tuition if colleges attract a larger or smaller share of students from each market?</p>
+<p class="lead">Graduate enrollment can cushion undergraduate losses. Under the central scenario, colleges gain about 49,500 graduate students by 2034 while losing 103,700 undergraduates. How much of the gap could stronger recruitment close?</p>
 <p id="coverage"></p>
-<p>Choose a one-time change for each market. Hold lets demographics change while recruitment shares stay steady. The 2026 scenarios compare future enrollment and tuition with 2024 levels.</p>
+<p>All changes compare with fall 2024. Hold keeps each market on its selected path. The buttons change recruitment once, without annual compounding.</p>
+<div class="filters">
+<label>Years ahead from <select id="clock"><option>2024</option><option>2026</option></select></label>
+<label>International enrollment <select id="recovery"><option value="central">Central recovery</option><option value="limited">Limited recovery</option><option value="strong">Strong recovery</option><option value="flat">Flat at 2024</option></select></label>
+<label>Local market <select id="local"><option value="state">State baseline</option><option value="recent">Recent migration</option><option value="historical">Age-specific migration</option><option value="urban">Urban growth</option></select></label>
+<label>Past trend retained <select id="trend"><option value="0">None</option><option value="35">35%</option><option value="70">70%</option></select></label></div>
 <div id="national-controls"></div>
+<p id="tuition-reading" class="finding" aria-live="polite"></p>
 <div id="national-results" aria-live="polite"></div>
-<details><summary>How the 3-, 5- and 10-year scenarios work</summary>
-<p>These controls apply to the three stress tests. The longer-range comparison above keeps recruitment shares fixed. We weight <a href="https://www.wiche.edu/knocking/">WICHE high school graduate projections</a> by the states of origin of fall 2024 first-time students. We interpolate between 2026, 2029, 2031 and 2036. Up to four incoming cohorts contribute, with the latest retention rate applied again each year. Known state counts are scaled by the domestic share of entrants because the joint count is unavailable.</p>
-<p>For graduate students we scale domestic enrollment with the change in the <a href="https://www.census.gov/data/datasets/2023/demo/popproj/2023-popproj.html">US population aged 25–34</a> since 2026 relative to 2024. The undergraduate origin mix is a proxy for graduate recruitment. Origin is distinct from tuition residency. The international adjustment affects the whole US nonresident population at both levels.</p>
-<p>Annual net tuition sensitivity multiplies each estimated headcount change before rounding by FY2024 net tuition and fees divided by fall 2024 enrollment. This same-year proxy differs from the prior-fall ratio in the historical accounts. We withhold amounts when the reporting scope or tuition base is unsuitable. The detailed cases use separate allocation assumptions and may differ.</p></details>
+<details id="market-method"><summary>How the recruitment scenarios work</summary>
+<p>Both stories start with fall 2024. This financial test includes all undergraduates and graduate students at each modeled school. Online and part-time students are already counted. International counts use IPEDS US nonresidents. Known first-time domestic origins stand in for the state mix of other domestic students, including transfers and graduates. These estimates describe recruitment geography, not tuition residency.</p>
+<p>We apply each level’s latest available IPEDS age mix from 2021–24 to its domestic pathways. For students under 25, <a href="https://www.wiche.edu/knocking/">WICHE</a> graduating classes drive first-time intake. Continuing students follow the three preceding classes weighted by retention, using 2024 for earlier classes. Transfers, nondegree students and graduates under 25 follow the 18–24 population.</p>
+<p>We age 2024 Census cohorts forward and scale each state’s age bands to match <a href="https://www.census.gov/data/datasets/2023/demo/popproj/2023-popproj.html">national population growth</a> by age. These are modeled pools with constant participation. They do not predict moves between states or individual college attendance.</p>
+<p>Choose one local adjustment for a quarter of the in-state market. We compare county and state net migration using either 2022–25 annual domestic rates from <a href="https://www.census.gov/library/stories/2026/03/county-domestic-migration-trends.html">Census</a> (our series includes group quarters) or <a href="https://netmigration.wisc.edu/data-details">Wisconsin’s 2010–20 age-specific rates</a> including international moves. We extend the rate gap linearly. Urban growth uses the nearest UN urban centre within 25 km, relative to 2025, in place of that portion of state growth. We cap local deviations at ±50% before weighting. Missing matches keep the state path.</p>
+<p>International paths interpolate between 2024 and changes in 2030, 2035 and 2041. Limited assumes −8%, 0%, +6%. Central assumes 0%, +8%, +16%. Strong assumes +4%, +15%, +28%. Past trend carries a selected fraction of a school’s historical relative change into domestic recruitment by 2041, capped at ±20% before weighting. The outlook above and FY2024 ratings stay fixed.</p>
+<p>Annual tuition uses FY2024 net tuition divided by weighted fall enrollment. Each part-time student counts as half for pricing only. We keep each group’s study load fixed. This estimates tuition exposure before changes in aid, prices or costs. The 17 detailed cases use earlier, separate assumptions.</p></details>
 </section>
 <section id="decisions">
 <h2>What changes for students?</h2>
@@ -152,12 +168,12 @@
 <details><summary>How to read the charts and profiles</summary>
 <p>Historical financial charts show the median percentage change per school since FY2019, or FY2020 for debt. The two main lines share a scale. The smaller charts each use their own scale. Each series requires six years on one form, a positive starting value and complete nonnegative observations. Bennington’s example uses reported dollars, with allowances added back to estimate tuition before discounts. The roster summaries adjust historical revenue, tuition and expenses for inflation.</p>
 <p>The direction indicator requires two consecutive increases or decreases in the result ratio. Unavailable includes unrated schools and incomplete records. Fall headcounts may include a student at multiple institutions. Dots always represent institutions.</p>
-<p>Undergraduate outlook bars group schools by one percentage point of change, with more extreme changes pooled at either end. We compare rounded projections with fall 2024 IPEDS counts. For the longer-range outlook, we interpolate state trends between 2026, 2029, 2030, 2031, 2035, 2036 and 2041, applying the same four-cohort retention approach as the stress tests.</p>
+<p>Undergraduate outlook bars group schools by one percentage point of change, with more extreme changes pooled at either end. We compare rounded projections with fall 2024 IPEDS counts. The outlook uses the central recovery path without local or past-trend adjustments.</p>
 <p>Profile summaries compare 2019 and 2024 fall counts and inflation-adjusted financial totals. The debt comparison uses FY2020–24 balances in 2024 dollars, positive starting debt and fall headcounts at both endpoints. Admissions cover first-time applicants. Yield is the share of admits who enrolled. Retention follows the preceding cohort across reported full- and part-time groups. IPEDS US nonresidents are international students, distinct from out-of-state domestic students. They can also study online.</p>
 <p>Scenario totals add modeled changes to fall 2024 enrollment or FY2024 net tuition, holding per-student prices constant. Tuition change as a share of total revenue uses FY2024 broad revenue, holding other income unchanged. These scenarios do not project costs, future borrowing or risk scores.</p>
 </details>
 <details><summary>Financial risk and reporting coverage</summary>
-<p>We matched the archived roster to the first story by IPEDS UNITID. This follow-up uses observed IPEDS counts and WICHE projections in place of illustrative inputs in the first story. We withhold projections where the necessary fall counts, origin data or retention records are unavailable. A missing record alone cannot establish closure.</p>
+<p>We matched the archived roster to the first story by IPEDS UNITID. Both stories use WICHE and Census inputs. This broader model requires consistent counts, age mix, origins and retention. A missing record alone cannot establish closure.</p>
 <p>Annual trends use IPEDS Finance total revenue including investment returns (FASB) or all additions (GASB), and total expenses or deductions. These broader totals can move differently from the narrower financial result used for scoring. Tuition share uses broad revenue. Tuition per student divides annual net tuition and fees by the previous fall’s total headcount, a proxy that includes part-time students. Fiscal-year purchasing power uses annual average <a href="https://www.bls.gov/regions/mid-atlantic/data/consumerpriceindexannualandsemiannual_table.htm">US CPI-U</a> for the ending year.</p>
 <p>Financial health fields start in FY2020. The three-year direction describes the result ratio, not every aspect of financial health. We exclude shared or unclear reporting scope, unsupported forms, invalid totals and suspect debt entries from the annual series. Missing values appear as dashes. Expendable assets can include balances that cannot be spent immediately. Debt measures outstanding obligations, while interest is an annual expense. Principal payments require separate schedules.</p>
 <p>One pressure flag is assigned for a negative financial result, expendable net assets below 25% of annual expenses, or plant-related debt above one year of reported revenue. Zero, one, two and three flags correspond to Low, Moderate, Elevated and High. Negative expendable assets plus a financial-result ratio below −5% trigger Very High. Missing inputs, incompatible reporting scope and invalid values lead to Unrated.</p>

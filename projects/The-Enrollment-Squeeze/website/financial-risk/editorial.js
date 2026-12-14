@@ -218,7 +218,9 @@ function showMatrix(){
   const sets=groups.map((_,i)=>roster.filter(s=>groupIndex(s)===i));
   const total=sum(sets,a=>a.length);
   byId('group').innerHTML='<option value="">All outlooks</option>'+groups.map((g,i)=>`<option value="${i}">${year} · ${g}</option>`).join('');
-  byId('matrix').innerHTML=`<p class="finding"><strong>${sets[0].length} schools</strong> score 3 or higher and face a modeled decline by ${year}. They enrolled ${number(sum(sets[0],s=>s.fall_2024))} students across all levels in fall 2024.</p>
+  const declining=[...sets[0],...sets[2],...sets[4]];
+  const delta=sum(sets.flat(),s=>s['ug_'+year]-s.ug_base);
+  byId('matrix').innerHTML=`<p><strong>${number(declining.length)} of ${number(total)}</strong> schools would enroll fewer undergraduates in ${year} than in fall 2024. Across all schools in the comparison, gains and losses add up to ${number(Math.abs(delta))} ${delta<0?'fewer':'more'} undergraduates.</p>`+`<p class="finding"><strong>${sets[0].length} schools</strong> score 3 or higher and face a modeled decline by ${year}. They enrolled ${number(sum(sets[0],s=>s.fall_2024))} students across all levels in fall 2024.</p>
   ${exposureMap(year)}<div class="quadrants">${sets.map((a,i)=>`<button data-group="${i}">${groups[i]}<strong>${number(a.length)}</strong>${percent(a.length/total)} of ${number(total)}</button>`).join('')}</div>`;
 }
 showMatrix();
@@ -279,20 +281,33 @@ byId('validation-content').innerHTML = reviewText+`<h3>Moving all three threshol
 <ul>${validation.closures.map(row=>`<li>${esc(row.name)} · ${esc(row.band)}. <a href="${esc(row.source)}">Closure source</a></li>`).join('')}</ul>`;
 
 const shocks=[0,0,0];
-const horizons=[2029,2031,2036];
+let horizonStart=2024,horizons=[2027,2029,2034];
+const {data:marketsData,forecast}=window.Recruitment;
+const states=Object.keys(marketsData.pools).sort();
+byId('pool-state').innerHTML=['US',...states].map(st=>`<option>${st}</option>`).join('');
+function comparison(labels,columns){
+  const header=['2024',...horizons.slice(1)];
+  return '<div class="market-grid"><span>Group</span>'+header.map(y=>'<strong>'+y+'</strong>').join('')+
+    labels.map((label,i)=>'<span>'+label+'</span>'+columns.map((values,j)=>{
+      const v=values[i],base=columns[0][i];
+      return '<span>'+number(Math.round(v))+(j&&base?'<small>'+signed(v/base-1)+'</small>':'')+'</span>';
+    }).join('')).join('')+'</div>';
+}
+function poolView(){
+  const st=byId('pool-state').value;
+  const columns=[2024,...horizons.slice(1)].map(y=>
+    (st==='US'?states:[st]).reduce((a,k)=>[marketsData.grads[k][y],...marketsData.pools[k][marketsData.years.indexOf(y)]].map((v,j)=>v+a[j]),[0,0,0,0,0]));
+  byId('pool-view').innerHTML=comparison(['High school graduates','Ages 18–24','Ages 25–34','Ages 35–64','Ages 65+'],columns);
+}
+byId('pool-state').onchange=poolView;
+poolView();
 const modeled=roster.filter(s=>s.scenario);
 const priced=modeled.filter(s=>s.scenario.price);
 const availability=s=>!s.scenario?'none':s.scenario.price?'both':'enroll';
 const signedCount=v=>v==null?'—':(Math.round(v)>0?'+':'')+number(Math.round(v)||0);
 const dollars=v=>v==null?'—':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:2,signDisplay:'exceptZero'}).format(Math.round(v));
-function stressTest(s,i){
-  const m=s.scenario;
-  if(!m)return [null,null,null,null,null];
-  const [u,h,o,g,p]=m.terms[i];
-  const [local,away,intl]=shocks.map(n=>n/100);
-  const ug=u+h*local+o*away+m.ui*intl;
-  const pg=g+p*(m.home*local+(1-m.home)*away)+m.gi*intl;
-  return [ug,pg,...[ug,pg,ug+pg].map(n=>m.price?n*m.price:null)];
+function options(){
+  return {path:byId('recovery').value,mode:byId('local').value,trend:+byId('trend').value,shocks};
 }
 function controls(){
   return '<div class="shocks">'+['In-state','Out-of-state','International'].map((label,i)=>
@@ -303,31 +318,57 @@ function stressRows(s){
   const heads=s?s.fall_2024:sum(modeled,item=>item.fall_2024);
   const tuition=s?s.annual[5]?.net_tuition:sum(priced,item=>item.annual[5].net_tuition);
   const revenue=s?s.annual[5]?.total_revenue:sum(priced,item=>item.annual[5].total_revenue);
-  const results=horizons.map((y,i)=>{
-    const values=s?stressTest(s,i):modeled.reduce((totals,item)=>{
-      stressTest(item,i).forEach((v,k)=>{if(v!=null)totals[k]+=v});
-      return totals;
-    },[0,0,0,0,0]);
+  const settings=options();
+  const items=s?[s]:modeled;
+  const mix=[];
+  const results=[2024,...horizons].map(y=>{
+    const values=[0,0,0,0,0],counts=Array(8).fill(0);
+    for(const item of items){
+      const {changes,fees,groups,paths}=forecast(item,y,y===2024?{}:settings);
+      [...groups,...paths].forEach((v,k)=>counts[k]+=v);
+      changes.forEach((v,k)=>values[k]+=v);
+      fees.forEach((v,k)=>{if(v!=null){values[k+2]+=v;values[4]+=v}});
+    }
+    if(s&&!s.scenario.price)values.fill(null,2);
+    if(y!==horizons[0])mix.push(counts);
     const [ug,pg,,,delta]=values;
     const total=number(Math.round(heads+ug+pg));
     const future=delta==null?'—':compactUSD.format(tuition+delta);
     const exposure=delta==null?'—':signed(delta/revenue);
     return {year:y,values,total,future,exposure,change:signed((ug+pg)/heads)};
   });
+  results.shift();
+  if(!s){
+    const last=results.at(-1);
+    byId('tuition-reading').textContent='By '+last.year+', the selected scenario changes annual net tuition by '+dollars(last.values[4])+' across '+number(priced.length)+' schools, at 2024 prices. The estimate holds aid and study loads constant.';
+  }
   const peak=Math.max(1,...results.flatMap(r=>r.values.slice(0,2).map(Math.abs)));
   return `<div class="stress-grid">${results.map(({year,values:v,total,future,exposure,change})=>`<article>
-    <h4>${year-2026} years · ${year}</h4>
+    <h4>${year-horizonStart} years · ${year}</h4>
     <div class="future">Projected enrollment <strong>${total}</strong> ${change} vs. fall 2024</div>
     ${['Undergraduate','Graduate'].map((label,k)=>`<div>${label} change <b>${signedCount(v[k])}</b></div>
       <div class="change-track"><i style="width:${50*Math.abs(v[k])/peak}%;${v[k]<0?'right:50%;background:#ad4c32':'left:50%'}"></i></div>
       <small>Tuition change ${dollars(v[k+2])}</small>`).join('')}
     <div class="combined">Projected annual net tuition <strong>${future}</strong>
     <div>Tuition change <b>${dollars(v[4])}</b></div>
-    <div>As % of FY2024 revenue <b>${exposure}</b></div></div></article>`).join('')}</div>`;
+    <div>As % of FY2024 revenue <b>${exposure}</b></div></div></article>`).join('')}</div>`+mixView(mix,s,settings);
+}
+function mixView(mix,s,settings){
+  const site=s&&marketsData.sites[s.uid];
+  const local=site&&({recent:site.county,historical:site.historic&&site.county,urban:site.city})[settings.mode];
+  const note=s&&settings.mode!=='state'?(local?'Local adjustment for '+esc(local):'No local match. State baseline applied.'):'';
+  const share=mix.map(a=>a.slice(0,3).map(x=>x/(a[0]+a[1]+a[2])));
+  return `<p>${note}</p><details><summary>Enrollment by market and pathway</summary>
+    <p>Estimated shares in 2024, ${horizons[1]} and ${horizons[2]}</p>
+    ${['In-state','Out-of-state','International'].map((label,i)=>`<div>${label} &nbsp; ${share.map(a=>percent(a[i])).join(' → ')}</div>`).join('')}
+    ${comparison(['In-state','Out-of-state','International'],mix)}
+    <p>The same students by pathway</p>
+    ${comparison(['First-time','Transfer in','Continuing','Nondegree','Graduate'],mix.map(a=>a.slice(3)))}</details>`;
 }
 function scenarioProfile(s){
   const m=s.scenario;
-  return '<h3>Recruitment stress test</h3>'+(m?`<p>${percent(m.home)} of entrants with covered origins came from in state. ${m.price?'Estimated tuition per student $'+number(Math.round(m.price))+'.':'Tuition estimate unavailable.'}</p>
+  return '<h3>Recruitment stress test</h3>'+(m?`<p>${percent(m.home)} of entrants with covered origins came from in state. ${m.price?'Estimated net tuition per weighted student $'+number(Math.round(m.price))+'.':'Tuition estimate unavailable.'}</p>
+    <p>Age 25+ among undergraduates (${m.ageYears[0]}) · ${percent(1-m.age[0][0])}${m.pg?' and graduates ('+m.ageYears[1]+') · '+percent(1-m.age[1][0]):''}.</p>
     <p>Changes apply across all profiles. <a href="#stress">See assumptions and totals</a>.</p>${controls()}<div data-results="${s.uid}" aria-live="polite">${stressRows(s)}</div>`:
     `<p>${esc(s.scenario_status)}. We cannot calculate a comparable scenario.</p>`);
 }
@@ -339,9 +380,16 @@ document.addEventListener('click',event=>{
   if(!button)return;
   shocks[+button.dataset.market]=+button.dataset.step;
   document.querySelectorAll('button[data-market]').forEach(b=>b.setAttribute('aria-pressed',String(shocks[+b.dataset.market]===+b.dataset.step)));
+  refreshScenarios();
+});
+function refreshScenarios(){
+  horizonStart=+byId('clock').value;
+  horizons=[3,5,10].map(n=>horizonStart+n);
+  poolView();
   byId('national-results').innerHTML=stressRows();
   document.querySelectorAll('[data-results]').forEach(el=>el.innerHTML=stressRows(roster.find(s=>s.uid===el.dataset.results)));
-});
+}
+for(const id of ['clock','local','recovery','trend'])byId(id).onchange=refreshScenarios;
 function profile(s) {
   return `<details><summary><strong>${esc(s.name)}</strong><span>${esc(s.state)} · ${esc(s.control)}</span>
     <span class="tag" style="--swatch:${colors[labels.indexOf(s.band)]}">${score(s)}</span></summary>
