@@ -416,7 +416,7 @@ function renderForecast(){
   $("momentum-output").textContent=momentum+"%";
   const m=modelInstitution(selectedInstitution,year,path,momentum);
   $("institution-name").textContent=selectedInstitution.name;
-  $("financial-profile").href="financial-risk/?school="+encodeURIComponent(selectedInstitution.unitid)+"#explorer";
+  $("financial-profile").href="../../the-tuition-squeeze/?school="+encodeURIComponent(selectedInstitution.unitid)+"#explorer";
   const site=recruitment?.data.sites[selectedInstitution.unitid];
   const mode=$("local-market").value;
   const area=site?.city?site.city+' · '+site.county:site?.county;
